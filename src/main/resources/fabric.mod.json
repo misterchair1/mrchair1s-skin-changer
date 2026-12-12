@@ -9,7 +9,8 @@
 	],
 	"contact": {
 		"homepage": "https://www.curseforge.com/minecraft/mc-mods/mrchair1s-skin-changer",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"sources": "https://github.com/misterchair1/mrchair1s-skin-changer",
+		"issues": "https://github.com/misterchair1/mrchair1s-skin-changer/issues"
 	},
 	"license": "All rights reserved",
 	"icon": "assets/mrchair1s-skin-changer/icon.png",
@@ -37,5 +38,18 @@
 		"minecraft": "~26.2",
 		"java": ">=25",
 		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	},
+	"custom": {
+		"modmenu": {
+			"links": {
+				"modmenu.modrinth": "https://modrinth.com/mod/mrchair1s-skin-changer",
+				"modmenu.curseforge": "https://www.curseforge.com/minecraft/mc-mods/mrchair1s-skin-changer",
+				"YouTube": "https://www.youtube.com/@MrChair1",
+				"modmenu.kofi": "https://ko-fi.com/mrchair1"
+			}
+		}
 	}
 }
