@@ -1,0 +1,16 @@
+{
+  "key.category.mrchair1s-skin-changer.general": "Skin Changer Mod",
+  "key.mrchair1s-skin-changer.open_skins_menu": "Open/Close Skin Menu",
+  "key.mrchair1s-skin-changer.open_loadouts_menu": "Open Loadouts Menu",
+  "key.mrchair1s-skin-changer.open_fetch_popup": "Open Fetch Popup",
+  "key.mrchair1s-skin-changer.reset_skin": "Reset Skin",
+  "key.mrchair1s-skin-changer.reset_cape": "Reset Cape",
+  "key.mrchair1s-skin-changer.reset_skin_and_cape": "Reset Skin & Cape",
+  "key.mrchair1s-skin-changer.toggle_cape": "Toggle Cape",
+  "key.mrchair1s-skin-changer.toggle_real_skin_vision": "Toggle Real Skin Vision",
+  "key.mrchair1s-skin-changer.random_skin": "Random Skin",
+  "key.mrchair1s-skin-changer.apply_loadout_1": "Apply Loadout 1",
+  "key.mrchair1s-skin-changer.apply_loadout_2": "Apply Loadout 2",
+  "key.mrchair1s-skin-changer.apply_loadout_3": "Apply Loadout 3",
+  "key.mrchair1s-skin-changer.cycle_loadout": "Cycle Loadout (Next)"
+}

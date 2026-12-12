@@ -1,0 +1,41 @@
+{
+	"schemaVersion": 1,
+	"id": "mrchair1s-skin-changer",
+	"version": "${version}",
+	"name": "MrChair1's Skin Changer",
+	"description": "Add skins to your skins folder and change into them in game!",
+	"authors": [
+		"MrChair1"
+	],
+	"contact": {
+		"homepage": "https://www.curseforge.com/minecraft/mc-mods/mrchair1s-skin-changer",
+		"sources": "https://github.com/FabricMC/fabric-example-mod"
+	},
+	"license": "All rights reserved",
+	"icon": "assets/mrchair1s-skin-changer/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"mrchair1.skinchanger.MrChair1SSkinChanger"
+		],
+		"client": [
+			"mrchair1.skinchanger.client.MrChair1SSkinChangerClient"
+		],
+		"modmenu": [
+			"mrchair1.skinchanger.client.MrChair1SSkinChangerModMenuIntegration"
+		]
+	},
+	"mixins": [
+		"mrchair1s-skin-changer.mixins.json",
+		{
+			"config": "mrchair1s-skin-changer.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
