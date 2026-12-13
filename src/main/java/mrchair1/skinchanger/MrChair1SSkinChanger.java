@@ -3,12 +3,11 @@ package mrchair1.skinchanger;
 import mrchair1.skinchanger.network.CapeSyncPayload;
 import mrchair1.skinchanger.network.SkinSyncPayload;
 import net.fabricmc.api.ModInitializer;
-
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.Identifier;
-
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,10 +18,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class MrChair1SSkinChanger implements ModInitializer {
 	public static final String MOD_ID = "mrchair1s-skin-changer";
-
-	// This logger is used to write text to the console and the log file.
-	// It is considered best practice to use your mod id as the logger's name.
-	// That way, it's clear which mod wrote info, warnings, and errors.
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	// Server caches: Store the last known skin and cape for every connected player
@@ -31,10 +26,6 @@ public class MrChair1SSkinChanger implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		// This code runs as soon as Minecraft is in a mod-load-ready state.
-		// However, some things (like resources) may still be uninitialized.
-		// Proceed with mild caution.
-
 		LOGGER.info("Mod initialized!");
 
 		// 1. Register Payload Types (Bidirectional)
@@ -43,18 +34,22 @@ public class MrChair1SSkinChanger implements ModInitializer {
 		PayloadTypeRegistry.clientboundPlay().register(CapeSyncPayload.TYPE, CapeSyncPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(CapeSyncPayload.TYPE, CapeSyncPayload.CODEC);
 
-		// 2. Handle Receiving Skins from Server
+		// 2. Handle Receiving Skins on SERVER
 		ServerPlayNetworking.registerGlobalReceiver(SkinSyncPayload.TYPE, (payload, context) -> {
 			UUID sender = context.player().getUUID();
+			byte[] data = payload.skinData();
 
-			// Security: Ensure the UUID matches the sender
-			SkinSyncPayload verifiedPayload = new SkinSyncPayload(sender, payload.isSlim(), payload.skinData());
-
-			// Update Server Cache
-			if (payload.skinData() == null || payload.skinData().length == 0) {
+			// Security: Ensure the UUID matches the sender and validate payload bytes
+			SkinSyncPayload verifiedPayload;
+			if (data == null || data.length == 0) {
 				SERVER_SKIN_CACHE.remove(sender);
-			} else {
+				verifiedPayload = new SkinSyncPayload(sender, false, new byte[0]);
+			} else if (SkinSyncPayload.isValidPngPayload(data)) {
+				verifiedPayload = new SkinSyncPayload(sender, payload.isSlim(), data);
 				SERVER_SKIN_CACHE.put(sender, verifiedPayload);
+			} else {
+				LOGGER.warn("Rejected invalid skin payload from {} ({} bytes)", sender, data.length);
+				return;
 			}
 
 			// Relay to all OTHER players
@@ -101,23 +96,36 @@ public class MrChair1SSkinChanger implements ModInitializer {
 					ServerPlayNetworking.send(handler.getPlayer(), payload));
 		});
 
-		// 5. Handle Player Disconnect (Clean up cached cape data and notify remaining clients to release texture)
+		// 5. Handle Player Disconnect (Clean up cached skin & cape data and notify remaining clients to release textures)
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			UUID leavingUuid = handler.getPlayer().getUUID();
-			if (SERVER_CAPE_CACHE.remove(leavingUuid) != null) {
-				CapeSyncPayload resetPayload = new CapeSyncPayload(leavingUuid, new byte[0]);
-				for (var player : server.getPlayerList().getPlayers()) {
-					if (!player.getUUID().equals(leavingUuid)) {
-						ServerPlayNetworking.send(player, resetPayload);
+			boolean hadSkin = SERVER_SKIN_CACHE.remove(leavingUuid) != null;
+			boolean hadCape = SERVER_CAPE_CACHE.remove(leavingUuid) != null;
+
+			if (!hadSkin && !hadCape) {
+				return;
+			}
+
+			SkinSyncPayload resetSkinPayload = hadSkin ? new SkinSyncPayload(leavingUuid, false, new byte[0]) : null;
+			CapeSyncPayload resetCapePayload = hadCape ? new CapeSyncPayload(leavingUuid, new byte[0]) : null;
+
+			for (var player : server.getPlayerList().getPlayers()) {
+				if (!player.getUUID().equals(leavingUuid)) {
+					if (resetSkinPayload != null) {
+						ServerPlayNetworking.send(player, resetSkinPayload);
+					}
+					if (resetCapePayload != null) {
+						ServerPlayNetworking.send(player, resetCapePayload);
 					}
 				}
 			}
 		});
 
-		// 6. Clear server cape cache when server stops (important for integrated singleplayer worlds)
-		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server ->
-				SERVER_CAPE_CACHE.clear()
-		);
+		// 6. Clear server skin & cape caches when server stops (important for integrated singleplayer worlds)
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			SERVER_SKIN_CACHE.clear();
+			SERVER_CAPE_CACHE.clear();
+		});
 	}
 
 	public static Identifier id(String path) {

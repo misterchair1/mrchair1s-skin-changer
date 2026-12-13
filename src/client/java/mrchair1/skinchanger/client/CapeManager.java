@@ -703,7 +703,7 @@ public class CapeManager {
 
     private static void sendCapePayloadIfConnected(CapeSyncPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc != null && mc.getConnection() != null) {
+        if (mc != null && mc.getConnection() != null && ClientPlayNetworking.canSend(CapeSyncPayload.TYPE)) {
             ClientPlayNetworking.send(payload);
         }
     }

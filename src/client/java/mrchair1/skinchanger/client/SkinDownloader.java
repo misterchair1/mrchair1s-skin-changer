@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
+import mrchair1.skinchanger.MrChair1SSkinChanger;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
 import java.io.ByteArrayInputStream;
@@ -46,7 +48,7 @@ public class SkinDownloader {
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(15);
     private static final int MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024; // 2 MiB hard cap
     private static final int MAX_FILENAME_BASE_LENGTH = 64;
-    private static final String USER_AGENT = "MrChair1sSkinChanger/1.0";
+    private static final String USER_AGENT = resolveUserAgent();
 
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^[A-Za-z0-9_]{1,16}$");
     private static final byte[] PNG_SIGNATURE = {
@@ -62,6 +64,15 @@ public class SkinDownloader {
             .connectTimeout(CONNECT_TIMEOUT)
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
+
+    private static String resolveUserAgent() {
+        String version = FabricLoader.getInstance()
+                .getModContainer(MrChair1SSkinChanger.MOD_ID)
+                .map(container -> container.getMetadata().getVersion().getFriendlyString())
+                .filter(v -> v != null && !v.isBlank())
+                .orElse("2.0.0");
+        return "MrChair1sSkinChanger/" + version;
+    }
 
     @FunctionalInterface
     public interface DownloadSuccessCallback {

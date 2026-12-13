@@ -24,8 +24,8 @@ import java.util.Set;
 import static mrchair1.skinchanger.MrChair1SSkinChanger.LOGGER;
 
 /**
- * Persists custom list ordering in a namespaced JSON file (e.g. keyed under "skins",
- * ready for future list types such as "capes").
+ * Persists custom list ordering for both skins and capes in a namespaced JSON file
+ * keyed under {@link #LIST_TYPE_SKINS} and {@link #LIST_TYPE_CAPES}.
  */
 public class CustomOrderStore {
     public static final String LIST_TYPE_SKINS = "skins";

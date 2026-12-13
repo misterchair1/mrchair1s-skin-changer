@@ -9,8 +9,8 @@ import net.minecraft.sounds.SoundEvents;
 
 /**
  * Modular sort & filter dropdown anchored to the search bar filter button.
- * Skin-specific model filters (Wide-only / Slim-only) can be toggled via
- * {@link #setShowModelFilters(boolean)} for future list types such as Capes.
+ * Skin-specific model filters (Wide-only / Slim-only) are toggled via
+ * {@link #setShowModelFilters(boolean)} when switching between Skins and Capes.
  */
 public class FilterSortDropdown {
     private static final int MENU_WIDTH = 136;

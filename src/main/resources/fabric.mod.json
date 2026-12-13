@@ -27,7 +27,6 @@
 		]
 	},
 	"mixins": [
-		"mrchair1s-skin-changer.mixins.json",
 		{
 			"config": "mrchair1s-skin-changer.client.mixins.json",
 			"environment": "client"

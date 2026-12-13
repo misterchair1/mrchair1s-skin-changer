@@ -115,7 +115,25 @@ public class SkinManager {
     }
 
     public static void invalidateCache(PlayerSkinInfo skinInfo) {
-        LOADED_SKINS.remove(skinInfo);
+        if (skinInfo == null) {
+            return;
+        }
+        Identifier removed = LOADED_SKINS.remove(skinInfo);
+        if (removed == null) {
+            return;
+        }
+
+        if (removed.equals(currentSkinLocation)) {
+            currentSkinLocation = null;
+        }
+        UUID myUUID = getLocalPlayerUuid();
+        if (myUUID != null && removed.equals(REMOTE_SKINS.get(myUUID))) {
+            REMOTE_SKINS.remove(myUUID);
+        }
+
+        if (!LOADED_SKINS.containsValue(removed)) {
+            releaseTexture(removed);
+        }
     }
 
     public static void init() {
@@ -222,8 +240,9 @@ public class SkinManager {
 
         // Quickly read the image to detect the model type
         try (InputStream in = new FileInputStream(f); NativeImage img = NativeImage.read(in)) {
-            if (img.getWidth() > 128 || img.getHeight() > 128) {
-                errorMessage = "File too big! (Max 128x128)";
+            String dimError = SkinDownloader.validateSkinDimensions(img.getWidth(), img.getHeight());
+            if (dimError != null) {
+                errorMessage = dimError;
             } else if (isSkinSlim(img)) {
                 detectedModel = PlayerModelType.SLIM;
             }
@@ -358,6 +377,7 @@ public class SkinManager {
         Identifier location = null;
         byte[] skinBytes = new byte[0];
         boolean isSlim = false;
+        boolean shouldSendNetworkPayload = true;
 
         if (skinInfo != null && skinInfo.name() != null) {
             location = loadSkinFromFile(skinInfo);
@@ -365,11 +385,8 @@ public class SkinManager {
             isSlim = effectiveModel == PlayerModelType.SLIM;
 
             if (location != null) {
-                try {
-                    skinBytes = Files.readAllBytes(new File(getSkinsFolder(), skinInfo.name()).toPath());
-                } catch (IOException e) {
-                    LOGGER.error("Failed to read all bytes!", e);
-                }
+                skinBytes = readSkinBytesForNetwork(skinInfo.name());
+                shouldSendNetworkPayload = skinBytes != null;
             }
         }
 
@@ -405,8 +422,8 @@ public class SkinManager {
             }
         }
 
-        if (myUUID != null && Minecraft.getInstance().getConnection() != null) {
-            ClientPlayNetworking.send(new SkinSyncPayload(myUUID, isSlim, skinBytes));
+        if (shouldSendNetworkPayload && myUUID != null) {
+            sendSkinPayloadIfConnected(new SkinSyncPayload(myUUID, isSlim, skinBytes));
         }
     }
 
@@ -500,13 +517,7 @@ public class SkinManager {
             return;
         }
 
-        byte[] skinBytes;
-        try {
-            skinBytes = Files.readAllBytes(skinFile.toPath());
-        } catch (IOException e) {
-            LOGGER.error("Failed to resync skin on join!", e);
-            return;
-        }
+        byte[] skinBytes = readSkinBytesForNetwork(currentSkinInfo.name());
 
         PlayerModelType appliedOverride = getAppliedModelOverride();
         PlayerModelType effectiveModel = appliedOverride != null ? appliedOverride : currentSkinInfo.model();
@@ -519,9 +530,31 @@ public class SkinManager {
                 REMOTE_MODELS.put(myUUID, isSlim);
                 OWNED_REMOTE_TEXTURES.remove(myUUID);
             }
-            if (Minecraft.getInstance().getConnection() != null) {
-                ClientPlayNetworking.send(new SkinSyncPayload(myUUID, isSlim, skinBytes));
+            if (skinBytes != null) {
+                sendSkinPayloadIfConnected(new SkinSyncPayload(myUUID, isSlim, skinBytes));
             }
+        }
+    }
+
+    private static void sendSkinPayloadIfConnected(SkinSyncPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc != null && mc.getConnection() != null && ClientPlayNetworking.canSend(SkinSyncPayload.TYPE)) {
+            ClientPlayNetworking.send(payload);
+        }
+    }
+
+    private static byte[] readSkinBytesForNetwork(String fileName) {
+        try {
+            byte[] bytes = Files.readAllBytes(new File(getSkinsFolder(), fileName).toPath());
+            if (!SkinSyncPayload.isValidPngPayload(bytes)) {
+                LOGGER.warn("Skin '{}' exceeds network size limit ({} bytes max) or is not a valid PNG; skipping multiplayer sync.",
+                        fileName, SkinSyncPayload.MAX_SKIN_PAYLOAD_BYTES);
+                return null;
+            }
+            return bytes;
+        } catch (IOException e) {
+            LOGGER.error("Failed to read skin bytes for '{}'", fileName, e);
+            return null;
         }
     }
 
@@ -546,6 +579,9 @@ public class SkinManager {
 
     public static boolean isSkinSlim(NativeImage image) {
         int scale = image.getWidth() / 64;
+        if (scale <= 0 || image.getHeight() < 32 * scale) {
+            return false;
+        }
 
         int checkX = 54 * scale;
         int startY = 20 * scale;
@@ -665,8 +701,16 @@ public class SkinManager {
 
     private static Identifier loadAndRegisterTexture(InputStream in, String pathPrefix, String rawName) throws IOException {
         NativeImage image = NativeImage.read(in);
-        String safeName = rawName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]", "_");
-        return registerTexture(image, MrChair1SSkinChanger.id(pathPrefix + safeName));
+        try {
+            String safeName = rawName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]", "_");
+            Identifier location = registerTexture(image, MrChair1SSkinChanger.id(pathPrefix + safeName));
+            image = null; // DynamicTexture now owns the NativeImage
+            return location;
+        } finally {
+            if (image != null) {
+                image.close();
+            }
+        }
     }
 
     public static void playClickSound() {
@@ -693,13 +737,32 @@ public class SkinManager {
             return;
         }
 
+        if (!SkinSyncPayload.isValidPngPayload(data)) {
+            LOGGER.warn("Ignoring invalid remote skin payload for {} ({} bytes)", uuid, data.length);
+            return;
+        }
+
+        NativeImage image = null;
         try (InputStream in = new ByteArrayInputStream(data)) {
-            Identifier location = loadAndRegisterTexture(in, "remote_skin/", uuid.toString());
+            image = NativeImage.read(in);
+            String dimError = SkinDownloader.validateSkinDimensions(image.getWidth(), image.getHeight());
+            if (dimError != null) {
+                LOGGER.warn("Ignoring remote skin with invalid dimensions for {} ({}x{}): {}",
+                        uuid, image.getWidth(), image.getHeight(), dimError);
+                image.close();
+                return;
+            }
+            String safeName = uuid.toString().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]", "_");
+            Identifier location = registerTexture(image, MrChair1SSkinChanger.id("remote_skin/" + safeName));
+            image = null; // DynamicTexture now owns the NativeImage
             REMOTE_SKINS.put(uuid, location);
             REMOTE_MODELS.put(uuid, isSlim);
             OWNED_REMOTE_TEXTURES.add(uuid);
-        } catch (IOException e) {
-            LOGGER.error("Failed to load remote skin for ".concat(uuid.toString()), e);
+        } catch (Exception e) {
+            if (image != null) {
+                image.close();
+            }
+            LOGGER.error("Failed to load remote skin for {}", uuid, e);
         }
     }
 
@@ -727,7 +790,11 @@ public class SkinManager {
             return;
         }
         Identifier loc = REMOTE_SKINS.get(uuid);
-        if (loc == null) {
+        releaseTexture(loc);
+    }
+
+    private static void releaseTexture(Identifier location) {
+        if (location == null) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -736,7 +803,7 @@ public class SkinManager {
         }
         Runnable releaseTask = () -> {
             if (mc.getTextureManager() != null) {
-                mc.getTextureManager().release(loc);
+                mc.getTextureManager().release(location);
             }
         };
         if (mc.isSameThread()) {

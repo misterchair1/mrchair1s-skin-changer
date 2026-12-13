@@ -14,23 +14,21 @@ public class LegacySkinConverter {
             boolean needsConversion = false;
             int width = 0;
 
-            // 1. Check if the image is 64x32
-            try (InputStream in = new FileInputStream(file)) {
-                NativeImage image = NativeImage.read(in);
-                if (image.getHeight() == image.getWidth() / 2) {
+            // 1. Check strictly for valid legacy 2:1 skin dimensions (64x32 or HD 128x64)
+            try (InputStream in = new FileInputStream(file); NativeImage image = NativeImage.read(in)) {
+                int w = image.getWidth();
+                int h = image.getHeight();
+                if ((w == 64 && h == 32) || (w == 128 && h == 64)) {
                     needsConversion = true;
-                    width = image.getWidth();
+                    width = w;
                 }
-                image.close();
             }
 
             // 2. If it is an old skin, upgrade it!
             if (needsConversion) {
-                try (InputStream in = new FileInputStream(file)) {
-                    NativeImage oldImg = NativeImage.read(in);
-
-                    // Create a transparent 64x64 canvas
-                    NativeImage newImg = new NativeImage(width, width, true);
+                try (InputStream in = new FileInputStream(file);
+                     NativeImage oldImg = NativeImage.read(in);
+                     NativeImage newImg = new NativeImage(width, width, true)) {
                     int scale = width / 64;
 
                     // --- NEW: Copy ONLY the exact body parts to avoid black backgrounds ---
@@ -68,9 +66,6 @@ public class LegacySkinConverter {
 
                     // Overwrite the file with the new 64x64 transparent version
                     newImg.writeToFile(file.toPath());
-
-                    newImg.close();
-                    oldImg.close();
                 }
             }
         } catch (Exception e) {

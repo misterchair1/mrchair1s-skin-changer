@@ -32,7 +32,6 @@ public class AboutModalScreen extends Screen {
     public static final String MODRINTH_URL = "https://modrinth.com/mod/mrchair1s-skin-changer";
     public static final String CURSEFORGE_URL = "https://www.curseforge.com/minecraft/mc-mods/mrchair1s-skin-changer";
     public static final String YOUTUBE_URL = "https://www.youtube.com/@MrChair1";
-    // Placeholder Ko-fi link — update with your exact Ko-fi URL
     public static final String KOFI_URL = "https://ko-fi.com/mrchair1";
 
     private static final int MAX_PANEL_WIDTH = 286;
