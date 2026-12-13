@@ -2,7 +2,7 @@
 
 A Fabric mod for switching custom skins and capes in-game, with multiplayer sync.
 
-[Modrinth](https://modrinth.com/mod/mrchair1s-skin-changer) | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/mrchair1s-skin-changer) | [YouTube](https://www.youtube.com/@MrChair1) | [Ko-fi](https://ko-fi.com/mrchair1)
+[Modrinth](https://modrinth.com/mod/mrchair1s-skin-changer) | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/mrchair1s-skin-changer) | [Discord](https://discord.gg/RgaQ555vXq) | [YouTube](https://www.youtube.com/@MrChair1) | [Ko-fi](https://ko-fi.com/mrchair1)
 
 ## Features
 
