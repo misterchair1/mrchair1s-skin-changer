@@ -68,11 +68,14 @@ public class MrChair1SSkinChanger implements ModInitializer {
 			byte[] data = payload.capeData();
 
 			CapeSyncPayload verifiedPayload;
-			if (data == null || data.length == 0) {
+			if (payload.hidden()) {
+				verifiedPayload = new CapeSyncPayload(sender, true, new byte[0]);
+				SERVER_CAPE_CACHE.put(sender, verifiedPayload);
+			} else if (data == null || data.length == 0) {
 				SERVER_CAPE_CACHE.remove(sender);
-				verifiedPayload = new CapeSyncPayload(sender, new byte[0]);
+				verifiedPayload = new CapeSyncPayload(sender, false, new byte[0]);
 			} else if (CapeSyncPayload.isValidPngPayload(data)) {
-				verifiedPayload = new CapeSyncPayload(sender, data);
+				verifiedPayload = new CapeSyncPayload(sender, false, data);
 				SERVER_CAPE_CACHE.put(sender, verifiedPayload);
 			} else {
 				LOGGER.warn("Rejected invalid cape payload from {} ({} bytes)", sender, data.length);
@@ -107,7 +110,7 @@ public class MrChair1SSkinChanger implements ModInitializer {
 			}
 
 			SkinSyncPayload resetSkinPayload = hadSkin ? new SkinSyncPayload(leavingUuid, false, new byte[0]) : null;
-			CapeSyncPayload resetCapePayload = hadCape ? new CapeSyncPayload(leavingUuid, new byte[0]) : null;
+			CapeSyncPayload resetCapePayload = hadCape ? new CapeSyncPayload(leavingUuid, false, new byte[0]) : null;
 
 			for (var player : server.getPlayerList().getPlayers()) {
 				if (!player.getUUID().equals(leavingUuid)) {

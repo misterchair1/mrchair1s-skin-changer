@@ -47,21 +47,34 @@ public class CapeManager {
     private static final Map<UUID, Identifier> REMOTE_CAPES = new ConcurrentHashMap<>();
     // Tracks UUIDs whose texture in REMOTE_CAPES is a dedicated remote_cape/ texture (safe to release on disconnect)
     private static final Set<UUID> OWNED_REMOTE_TEXTURES = ConcurrentHashMap.newKeySet();
+    // Tracks remote players whose capes are explicitly hidden via CapeSyncPayload(hidden = true)
+    private static final Set<UUID> REMOTE_HIDDEN_CAPES = ConcurrentHashMap.newKeySet();
 
     // Currently applied local cape (null means default / vanilla cape)
     private static Identifier currentCapeLocation = null;
     private static PlayerCapeInfo currentCapeInfo = null;
     private static boolean pendingRestore = false;
-    private static String lastToggledCape = null;
 
     public enum ToggleCapeStatus {
         HIDDEN,
-        RESTORED,
-        NO_PREVIOUS,
-        MISSING_OR_INVALID
+        SHOWN
     }
 
     public record ToggleCapeResult(ToggleCapeStatus status, String capeName) {}
+
+    public static boolean isCapeHidden() {
+        return SkinManager.capeHidden;
+    }
+
+    public static boolean isCapeHidden(UUID uuid) {
+        if (uuid == null) {
+            return false;
+        }
+        if (SkinManager.isLocalPlayerUuid(uuid)) {
+            return SkinManager.capeHidden;
+        }
+        return REMOTE_HIDDEN_CAPES.contains(uuid);
+    }
 
     public static File getCapesFolder() {
         if (capesFolder == null) {
@@ -176,10 +189,18 @@ public class CapeManager {
                         OWNED_REMOTE_TEXTURES.remove(myUUID);
                     }
                 } else {
-                    resetCape();
+                    if (SkinManager.capeHidden) {
+                        clearAndHideCape();
+                    } else {
+                        resetCape();
+                    }
                 }
             } else {
-                resetCape();
+                if (SkinManager.capeHidden) {
+                    clearAndHideCape();
+                } else {
+                    resetCape();
+                }
             }
         }
         return capes;
@@ -275,17 +296,19 @@ public class CapeManager {
         UUID myUUID = getLocalPlayerUuid();
 
         pendingRestore = false;
-        lastToggledCape = null;
         currentCapeLocation = location;
         currentCapeInfo = capeInfo;
         SkinManager.activeCapeName = capeInfo.name();
+        SkinManager.capeHidden = false;
         SkinManager.saveConfig();
 
         if (myUUID != null) {
             releaseOwnedRemoteTexture(myUUID);
             REMOTE_CAPES.put(myUUID, location);
             if (capeBytes != null) {
-                sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, capeBytes));
+                sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, false, capeBytes));
+            } else {
+                sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, false, new byte[0]));
             }
         }
         return true;
@@ -295,8 +318,9 @@ public class CapeManager {
         pendingRestore = false;
         currentCapeLocation = null;
         currentCapeInfo = null;
-        if (SkinManager.activeCapeName != null) {
+        if (SkinManager.activeCapeName != null || SkinManager.capeHidden) {
             SkinManager.activeCapeName = null;
+            SkinManager.capeHidden = false;
             SkinManager.saveConfig();
         }
 
@@ -304,45 +328,116 @@ public class CapeManager {
         if (myUUID != null) {
             releaseOwnedRemoteTexture(myUUID);
             REMOTE_CAPES.remove(myUUID);
-            sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, new byte[0]));
+            sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, false, new byte[0]));
         }
     }
 
     /**
-     * Temporarily hides an active custom cape (remembering it in {@code lastToggledCape})
-     * or restores the previously hidden cape if still valid on disk.
+     * Clears any active custom cape and sets {@code capeHidden = true} in a single config save
+     * and single multiplayer packet (used when applying a "No Cape" Loadout or deleting an active
+     * custom cape while hidden).
+     */
+    public static void clearAndHideCape() {
+        pendingRestore = false;
+        currentCapeLocation = null;
+        currentCapeInfo = null;
+        SkinManager.activeCapeName = null;
+        SkinManager.capeHidden = true;
+        SkinManager.saveConfig();
+
+        UUID myUUID = getLocalPlayerUuid();
+        if (myUUID != null) {
+            releaseOwnedRemoteTexture(myUUID);
+            REMOTE_CAPES.remove(myUUID);
+            sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, true, new byte[0]));
+        }
+    }
+
+    /**
+     * Sets mod-level cape visibility without erasing the equipped custom cape, allowing
+     * seamless hiding/restoring of both custom capes and the player's Mojang default cape.
+     */
+    public static void setCapeHidden(boolean hidden) {
+        SkinManager.capeHidden = hidden;
+        UUID myUUID = getLocalPlayerUuid();
+
+        if (hidden) {
+            SkinManager.saveConfig();
+            if (myUUID != null) {
+                sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, true, new byte[0]));
+            }
+            return;
+        }
+
+        ensurePersistedCapeLoaded();
+        if (currentCapeInfo != null && currentCapeInfo.name() != null) {
+            File file = new File(getCapesFolder(), currentCapeInfo.name());
+            PlayerCapeInfo checked = file.isFile() ? inspectCapeFile(file) : null;
+            if (checked == null || !checked.isValid()) {
+                LOGGER.warn("Active cape '{}' is no longer available on unhide; falling back to default cape.",
+                        currentCapeInfo.name());
+                pendingRestore = false;
+                currentCapeInfo = null;
+                currentCapeLocation = null;
+                SkinManager.activeCapeName = null;
+                SkinManager.saveConfig();
+                if (myUUID != null) {
+                    releaseOwnedRemoteTexture(myUUID);
+                    REMOTE_CAPES.remove(myUUID);
+                    sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, false, new byte[0]));
+                }
+                return;
+            }
+
+            Identifier loc = loadCapeTexture(checked);
+            if (loc == null) {
+                pendingRestore = false;
+                currentCapeInfo = null;
+                currentCapeLocation = null;
+                SkinManager.activeCapeName = null;
+                SkinManager.saveConfig();
+                if (myUUID != null) {
+                    releaseOwnedRemoteTexture(myUUID);
+                    REMOTE_CAPES.remove(myUUID);
+                    sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, false, new byte[0]));
+                }
+                return;
+            }
+
+            currentCapeInfo = checked;
+            currentCapeLocation = loc;
+            SkinManager.saveConfig();
+
+            if (myUUID != null) {
+                releaseOwnedRemoteTexture(myUUID);
+                REMOTE_CAPES.put(myUUID, loc);
+                byte[] capeBytes = readCapeBytesForNetwork(checked.name());
+                if (capeBytes != null) {
+                    sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, false, capeBytes));
+                } else {
+                    sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, false, new byte[0]));
+                }
+            }
+            return;
+        }
+
+        SkinManager.saveConfig();
+        if (myUUID != null) {
+            sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, false, new byte[0]));
+        }
+    }
+
+    /**
+     * Toggles mod-level cape visibility, hiding or showing both custom capes and the player's
+     * Mojang default cape cleanly.
      */
     public static ToggleCapeResult toggleCape() {
-        ensurePersistedCapeLoaded();
-        String activeName = getActiveCapeName();
-        if (activeName != null && !activeName.isBlank()) {
-            resetCape();
-            lastToggledCape = activeName;
-            return new ToggleCapeResult(ToggleCapeStatus.HIDDEN, activeName);
+        boolean nextHidden = !SkinManager.capeHidden;
+        setCapeHidden(nextHidden);
+        if (nextHidden) {
+            return new ToggleCapeResult(ToggleCapeStatus.HIDDEN, null);
         }
-
-        if (lastToggledCape == null || lastToggledCape.isBlank()) {
-            return new ToggleCapeResult(ToggleCapeStatus.NO_PREVIOUS, null);
-        }
-
-        String remembered = lastToggledCape;
-        File file = new File(getCapesFolder(), remembered);
-        if (!file.isFile()) {
-            lastToggledCape = null;
-            return new ToggleCapeResult(ToggleCapeStatus.MISSING_OR_INVALID, remembered);
-        }
-
-        PlayerCapeInfo info = inspectCapeFile(file);
-        if (!info.isValid()) {
-            lastToggledCape = null;
-            return new ToggleCapeResult(ToggleCapeStatus.MISSING_OR_INVALID, remembered);
-        }
-
-        if (applyCape(info)) {
-            return new ToggleCapeResult(ToggleCapeStatus.RESTORED, info.name());
-        }
-        lastToggledCape = null;
-        return new ToggleCapeResult(ToggleCapeStatus.MISSING_OR_INVALID, remembered);
+        return new ToggleCapeResult(ToggleCapeStatus.SHOWN, getActiveCapeName());
     }
 
     /**
@@ -377,9 +472,6 @@ public class CapeManager {
         }
 
         boolean wasActive = oldFileName.equals(getActiveCapeName());
-        if (oldFileName.equals(lastToggledCape)) {
-            lastToggledCape = normalizedNewName;
-        }
         releaseLocalCapeTexture(oldFileName);
         SkinManager.getCustomOrderStore().renameEntry(CustomOrderStore.LIST_TYPE_CAPES, oldFileName, normalizedNewName);
         LoadoutManager.onCapeRenamed(oldFileName, normalizedNewName);
@@ -397,6 +489,8 @@ public class CapeManager {
                     REMOTE_CAPES.put(myUUID, newLoc);
                     OWNED_REMOTE_TEXTURES.remove(myUUID);
                 }
+            } else if (SkinManager.capeHidden) {
+                clearAndHideCape();
             } else {
                 resetCape();
             }
@@ -432,13 +526,14 @@ public class CapeManager {
         }
 
         boolean wasActive = fileName.equals(getActiveCapeName());
-        if (fileName.equals(lastToggledCape)) {
-            lastToggledCape = null;
-        }
         SkinManager.getCustomOrderStore().removeEntry(CustomOrderStore.LIST_TYPE_CAPES, fileName);
 
         if (wasActive) {
-            resetCape();
+            if (SkinManager.capeHidden) {
+                clearAndHideCape();
+            } else {
+                resetCape();
+            }
         }
         releaseLocalCapeTexture(fileName);
         return true;
@@ -550,6 +645,15 @@ public class CapeManager {
 
     public static void resyncCape() {
         ensurePersistedCapeLoaded();
+        UUID myUUID = getLocalPlayerUuid();
+
+        if (SkinManager.capeHidden) {
+            if (myUUID != null) {
+                sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, true, new byte[0]));
+            }
+            return;
+        }
+
         if (currentCapeInfo == null || currentCapeInfo.name() == null || !currentCapeInfo.isValid()) {
             return;
         }
@@ -562,20 +666,28 @@ public class CapeManager {
         }
 
         byte[] capeBytes = readCapeBytesForNetwork(currentCapeInfo.name());
-        UUID myUUID = getLocalPlayerUuid();
         if (myUUID != null && capeBytes != null) {
             if (currentCapeLocation != null) {
                 REMOTE_CAPES.put(myUUID, currentCapeLocation);
                 OWNED_REMOTE_TEXTURES.remove(myUUID);
             }
-            sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, capeBytes));
+            sendCapePayloadIfConnected(new CapeSyncPayload(myUUID, false, capeBytes));
         }
     }
 
-    public static void setRemoteCape(UUID uuid, byte[] data) {
+    public static void setRemoteCape(UUID uuid, boolean hidden, byte[] data) {
         if (uuid == null) {
             return;
         }
+
+        if (hidden) {
+            releaseOwnedRemoteTexture(uuid);
+            REMOTE_CAPES.remove(uuid);
+            REMOTE_HIDDEN_CAPES.add(uuid);
+            return;
+        }
+
+        REMOTE_HIDDEN_CAPES.remove(uuid);
 
         if (data == null || data.length == 0) {
             releaseOwnedRemoteTexture(uuid);
@@ -599,8 +711,8 @@ public class CapeManager {
     }
 
     /**
-     * Releases all cached remote player cape textures when leaving a world/server,
-     * preserving the local player's own active custom cape for future joins.
+     * Releases all cached remote player cape textures and hidden flags when leaving a world/server,
+     * preserving the local player's own active custom cape and hidden preference for future joins.
      */
     public static void clearRemoteCapes() {
         UUID myUUID = getLocalPlayerUuid();
@@ -614,6 +726,7 @@ public class CapeManager {
             releaseOwnedRemoteTexture(uuid);
             REMOTE_CAPES.remove(uuid);
         }
+        REMOTE_HIDDEN_CAPES.removeIf(uuid -> !uuid.equals(myUUID));
     }
 
     // --- GETTER FOR MIXIN ---

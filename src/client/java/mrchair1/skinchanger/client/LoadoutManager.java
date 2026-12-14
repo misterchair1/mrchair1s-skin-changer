@@ -86,28 +86,30 @@ public final class LoadoutManager {
             boolean populated,
             @Nullable String skinName,
             @Nullable String capeName,
-            LoadoutModelMode modelMode
+            LoadoutModelMode modelMode,
+            boolean capeHidden
     ) {
         public LoadoutSlot {
             name = (name == null || name.isBlank()) ? "Loadout" : name.trim();
             skinName = normalizeNullableName(skinName);
-            capeName = normalizeNullableName(capeName);
+            capeName = capeHidden ? null : normalizeNullableName(capeName);
             modelMode = modelMode != null ? modelMode : LoadoutModelMode.AUTO;
         }
 
         public static LoadoutSlot empty(int slotIndex) {
-            return new LoadoutSlot(defaultSlotName(slotIndex), false, null, null, LoadoutModelMode.AUTO);
+            return new LoadoutSlot(defaultSlotName(slotIndex), false, null, null, LoadoutModelMode.AUTO, false);
         }
     }
 
     public record LoadoutSnapshot(
             @Nullable String skinName,
             @Nullable String capeName,
-            LoadoutModelMode modelMode
+            LoadoutModelMode modelMode,
+            boolean capeHidden
     ) {
         public LoadoutSnapshot {
             skinName = normalizeNullableName(skinName);
-            capeName = normalizeNullableName(capeName);
+            capeName = capeHidden ? null : normalizeNullableName(capeName);
             modelMode = modelMode != null ? modelMode : LoadoutModelMode.AUTO;
         }
     }
@@ -238,11 +240,14 @@ public final class LoadoutManager {
                 String skinName = getStringOrNull(obj, "skinName");
                 String capeName = getStringOrNull(obj, "capeName");
                 LoadoutModelMode modelMode = LoadoutModelMode.parse(getStringOrNull(obj, "modelMode"));
+                boolean capeHidden = obj.has("capeHidden")
+                        && obj.get("capeHidden").isJsonPrimitive()
+                        && obj.get("capeHidden").getAsBoolean();
 
                 if (!populated) {
-                    SLOTS[i] = new LoadoutSlot(name, false, null, null, LoadoutModelMode.AUTO);
+                    SLOTS[i] = new LoadoutSlot(name, false, null, null, LoadoutModelMode.AUTO, false);
                 } else {
-                    SLOTS[i] = new LoadoutSlot(name, true, skinName, capeName, modelMode);
+                    SLOTS[i] = new LoadoutSlot(name, true, skinName, capeName, modelMode, capeHidden);
                 }
             }
         } catch (Exception e) {
@@ -290,6 +295,7 @@ public final class LoadoutManager {
                     obj.add("capeName", JsonNull.INSTANCE);
                 }
                 obj.addProperty("modelMode", slot.modelMode().name());
+                obj.addProperty("capeHidden", slot.capeHidden());
                 arr.add(obj);
             }
             root.add("slots", arr);
@@ -311,7 +317,8 @@ public final class LoadoutManager {
             int slotIndex,
             @Nullable String skinName,
             @Nullable String capeName,
-            LoadoutModelMode modelMode
+            LoadoutModelMode modelMode,
+            boolean capeHidden
     ) {
         init();
         if (slotIndex < 0 || slotIndex >= SLOT_COUNT) {
@@ -326,7 +333,8 @@ public final class LoadoutManager {
                 true,
                 skinName,
                 capeName,
-                modelMode != null ? modelMode : LoadoutModelMode.AUTO
+                modelMode != null ? modelMode : LoadoutModelMode.AUTO,
+                capeHidden
         );
         SLOTS[slotIndex] = updated;
         save();
@@ -351,7 +359,8 @@ public final class LoadoutManager {
                 existing.populated(),
                 existing.skinName(),
                 existing.capeName(),
-                existing.modelMode()
+                existing.modelMode(),
+                existing.capeHidden()
         );
         SLOTS[slotIndex] = updated;
         save();
@@ -444,9 +453,11 @@ public final class LoadoutManager {
             SkinManager.setSkin(inspection.skinInfo(), desiredModel);
         }
 
-        // 3. Apply or reset cape
+        // 3. Apply, reset, or explicitly hide cape
         boolean capeFailed = inspection.capeMissing();
-        if (slot.capeName() == null) {
+        if (slot.capeHidden()) {
+            CapeManager.clearAndHideCape();
+        } else if (slot.capeName() == null) {
             CapeManager.resetCape();
         } else if (!inspection.capeMissing() && inspection.capeInfo() != null) {
             if (!CapeManager.applyCape(inspection.capeInfo())) {
@@ -475,9 +486,10 @@ public final class LoadoutManager {
         String skinName = (SkinManager.currentSkinInfo != null && SkinManager.currentSkinInfo.name() != null)
                 ? SkinManager.currentSkinInfo.name()
                 : null;
-        String capeName = CapeManager.getActiveCapeName();
+        boolean capeHidden = CapeManager.isCapeHidden();
+        String capeName = capeHidden ? null : CapeManager.getActiveCapeName();
         LoadoutModelMode modelMode = LoadoutModelMode.fromPlayerModelType(SkinManager.getAppliedModelOverride());
-        return new LoadoutSnapshot(skinName, capeName, modelMode);
+        return new LoadoutSnapshot(skinName, capeName, modelMode, capeHidden);
     }
 
     static void noteCycleAttempt(int slotIndex) {
@@ -517,7 +529,7 @@ public final class LoadoutManager {
         for (int i = 0; i < SLOT_COUNT; i++) {
             LoadoutSlot slot = SLOTS[i];
             if (slot != null && slot.populated() && Objects.equals(slot.skinName(), oldFileName)) {
-                SLOTS[i] = new LoadoutSlot(slot.name(), true, newFileName, slot.capeName(), slot.modelMode());
+                SLOTS[i] = new LoadoutSlot(slot.name(), true, newFileName, slot.capeName(), slot.modelMode(), slot.capeHidden());
                 changed = true;
             }
         }
@@ -538,7 +550,7 @@ public final class LoadoutManager {
         for (int i = 0; i < SLOT_COUNT; i++) {
             LoadoutSlot slot = SLOTS[i];
             if (slot != null && slot.populated() && Objects.equals(slot.capeName(), oldFileName)) {
-                SLOTS[i] = new LoadoutSlot(slot.name(), true, slot.skinName(), newFileName, slot.modelMode());
+                SLOTS[i] = new LoadoutSlot(slot.name(), true, slot.skinName(), newFileName, slot.modelMode(), slot.capeHidden());
                 changed = true;
             }
         }

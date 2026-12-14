@@ -40,9 +40,10 @@ public abstract class PlayerInfoMixin {
         }
 
         Identifier customSkinLocation = SkinManager.getSkinLocation(playerUuid);
-        Identifier customCapeLocation = CapeManager.getCapeLocation(playerUuid);
+        boolean hideCape = CapeManager.isCapeHidden(playerUuid);
+        Identifier customCapeLocation = hideCape ? null : CapeManager.getCapeLocation(playerUuid);
 
-        if (customSkinLocation == null && customCapeLocation == null) {
+        if (customSkinLocation == null && customCapeLocation == null && !hideCape) {
             return;
         }
 
@@ -53,13 +54,20 @@ public abstract class PlayerInfoMixin {
                 ? (SkinManager.isSlim(playerUuid) ? PlayerModelType.SLIM : PlayerModelType.WIDE)
                 : original.model();
 
-        // Matching vanilla PlayerSkin behavior: a cape texture backs both the cape layer and elytra
-        ClientAsset.Texture cape = customCapeLocation != null
-                ? new ClientAsset.ResourceTexture(customCapeLocation, customCapeLocation)
-                : original.cape();
-        ClientAsset.Texture elytra = customCapeLocation != null
-                ? cape
-                : original.elytra();
+        // Matching vanilla PlayerSkin behavior: a cape texture backs both the cape layer and elytra;
+        // null hides both cape and elytra textures cleanly.
+        ClientAsset.Texture cape;
+        ClientAsset.Texture elytra;
+        if (hideCape) {
+            cape = null;
+            elytra = null;
+        } else if (customCapeLocation != null) {
+            cape = new ClientAsset.ResourceTexture(customCapeLocation, customCapeLocation);
+            elytra = cape;
+        } else {
+            cape = original.cape();
+            elytra = original.elytra();
+        }
 
         cir.setReturnValue(new PlayerSkin(body, cape, elytra, model, original.secure()));
     }

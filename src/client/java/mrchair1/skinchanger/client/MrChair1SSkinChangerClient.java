@@ -63,7 +63,7 @@ public class MrChair1SSkinChangerClient implements ClientModInitializer {
 
 			@SuppressWarnings("resource")
 			Minecraft client = context.client();
-			client.execute(() -> CapeManager.setRemoteCape(payload.playerUuid(), payload.capeData()));
+			client.execute(() -> CapeManager.setRemoteCape(payload.playerUuid(), payload.hidden(), payload.capeData()));
 		});
 	}
 }

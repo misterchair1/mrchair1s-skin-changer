@@ -65,6 +65,8 @@ public class SkinSelectionScreen extends Screen{
     private static final int TAB_HEIGHT = 28;
     private static final int TAB_GAP = 4;
     private static final int TAB_TOP_OFFSET = 8;
+    private static final int CAPE_TOGGLE_SUB_TAB_WIDTH = 18;
+    private static final int CAPE_TOGGLE_SUB_TAB_HEIGHT = 18;
 
     private SkinSelectionList.ListMode activeMode = SkinSelectionList.ListMode.SKINS;
     private String capeSearchQuery = "";
@@ -272,8 +274,11 @@ public class SkinSelectionScreen extends Screen{
         String skinName = getActiveModelTargetSkinName();
 
         String capeName = null;
+        boolean capeHidden = false;
         if (this.tempSelectedCape != null && this.tempSelectedCape.isValid() && this.tempSelectedCape.name() != null) {
             capeName = this.tempSelectedCape.name();
+        } else if (CapeManager.isCapeHidden()) {
+            capeHidden = true;
         } else {
             String activeCape = CapeManager.getActiveCapeName();
             if (activeCape != null && !activeCape.isBlank()) {
@@ -284,7 +289,7 @@ public class SkinSelectionScreen extends Screen{
         LoadoutManager.LoadoutModelMode modelMode = LoadoutManager.LoadoutModelMode.fromPlayerModelType(
                 getActiveModelOverride()
         );
-        return new LoadoutManager.LoadoutSnapshot(skinName, capeName, modelMode);
+        return new LoadoutManager.LoadoutSnapshot(skinName, capeName, modelMode, capeHidden);
     }
 
     public void onLoadoutApplied(LoadoutManager.LoadoutApplyResult result) {
@@ -665,21 +670,29 @@ public class SkinSelectionScreen extends Screen{
         GameProfile profile = Minecraft.getInstance().getGameProfile();
         PlayerSkin realSkin = Minecraft.getInstance().getSkinManager().createLookup(profile, false).get();
 
-        // Previewed valid cape takes precedence over currently applied custom cape, then default cape
+        // Previewed valid cape takes precedence; else respect capeHidden, else active custom cape, else vanilla cape
         Identifier previewCapeLoc = null;
+        boolean hidePreviewCape = false;
         if (this.tempSelectedCape != null && this.tempSelectedCape.isValid()) {
             previewCapeLoc = CapeManager.loadCapeTexture(this.tempSelectedCape);
-        }
-        if (previewCapeLoc == null) {
+        } else if (CapeManager.isCapeHidden()) {
+            hidePreviewCape = true;
+        } else {
             previewCapeLoc = CapeManager.getCurrentCapeLocation();
         }
 
-        ClientAsset.Texture capeTex = previewCapeLoc != null
-                ? new ClientAsset.ResourceTexture(previewCapeLoc, previewCapeLoc)
-                : realSkin.cape();
-        ClientAsset.Texture elytraTex = previewCapeLoc != null
-                ? capeTex
-                : realSkin.elytra();
+        ClientAsset.Texture capeTex;
+        ClientAsset.Texture elytraTex;
+        if (hidePreviewCape) {
+            capeTex = null;
+            elytraTex = null;
+        } else if (previewCapeLoc != null) {
+            capeTex = new ClientAsset.ResourceTexture(previewCapeLoc, previewCapeLoc);
+            elytraTex = capeTex;
+        } else {
+            capeTex = realSkin.cape();
+            elytraTex = realSkin.elytra();
+        }
 
         // A. Selected valid skin from the list
         if (tempSelectedSkin != null && tempSelectedSkin.error() == null) {
@@ -701,7 +714,7 @@ public class SkinSelectionScreen extends Screen{
         }
 
         // C. Real logged-in player's actual skin (no custom skin applied)
-        if (SkinManager.modelOverride != null || previewCapeLoc != null) {
+        if (SkinManager.modelOverride != null || previewCapeLoc != null || hidePreviewCape) {
             PlayerModelType model = SkinManager.modelOverride != null ? SkinManager.modelOverride : realSkin.model();
             return new PlayerSkin(realSkin.body(), capeTex, elytraTex, model, realSkin.secure());
         }
@@ -760,11 +773,194 @@ public class SkinSelectionScreen extends Screen{
         return null;
     }
 
+    private int getCapeHideButtonX() {
+        return getSideTabAnchorX() + (isCapeMode() ? 3 : 2);
+    }
+
+    private int getCapeHideButtonY() {
+        return getSideTabY(SkinSelectionList.ListMode.CAPES) + TAB_HEIGHT;
+    }
+
+    private boolean isOverCapeHideButton(double mouseX, double mouseY) {
+        if (this.skinList == null) {
+            return false;
+        }
+        int x = getCapeHideButtonX();
+        int y = getCapeHideButtonY();
+        return mouseX >= x && mouseX < x + CAPE_TOGGLE_SUB_TAB_WIDTH
+                && mouseY >= y && mouseY < y + CAPE_TOGGLE_SUB_TAB_HEIGHT;
+    }
+
+    private void handleCapeHideToggle() {
+        if (this.skinList != null) {
+            this.skinList.cancelDrag();
+        }
+        CapeManager.ToggleCapeResult result = CapeManager.toggleCape();
+        SkinManager.playClickSound();
+        this.tempSelectedCape = null;
+        if (this.skinList != null && isCapeMode()) {
+            this.skinList.setSelected(null);
+        }
+        if (result.status() == CapeManager.ToggleCapeStatus.HIDDEN) {
+            setStatusMessage("Cape hidden", NotificationManager.COLOR_WARN);
+        } else if (result.capeName() != null) {
+            setStatusMessage("Cape shown: " + stripPngExtension(result.capeName()), NotificationManager.COLOR_SUCCESS);
+        } else {
+            setStatusMessage("Cape shown", NotificationManager.COLOR_INFO);
+        }
+    }
+
+    private void renderCapeHideButton(GuiGraphicsExtractor gfx, boolean hovered) {
+        if (this.skinList == null) {
+            return;
+        }
+        int x = getCapeHideButtonX();
+        int y = getCapeHideButtonY();
+        int w = CAPE_TOGGLE_SUB_TAB_WIDTH;
+        int h = CAPE_TOGGLE_SUB_TAB_HEIGHT;
+        boolean hidden = CapeManager.isCapeHidden();
+
+        int bg;
+        int border;
+        if (hidden) {
+            bg = hovered ? 0xFF2B2D36 : 0xFF22232B;
+            border = hovered ? 0xFF565866 : 0xFF42444F;
+        } else {
+            bg = hovered ? 0xFF25262E : 0xFF1A1A20;
+            border = hovered ? 0xFF4B4D5A : 0xFF33333A;
+        }
+
+        // Hanging sub-tab body with 1px chamfered bottom corners (rotated 90° downward from side tabs)
+        gfx.fill(x + 1, y, x + w - 1, y + h - 1, bg);
+        gfx.fill(x, y, x + 1, y + h - 2, border); // left border
+        gfx.fill(x + w - 1, y, x + w, y + h - 2, border); // right border
+        gfx.fill(x + 1, y + h - 2, x + 2, y + h - 1, border); // bottom-left chamfer pixel
+        gfx.fill(x + w - 2, y + h - 2, x + w - 1, y + h - 1, border); // bottom-right chamfer pixel
+        gfx.fill(x + 2, y + h - 1, x + w - 2, y + h, border); // bottom border
+
+        // Recessed 1px top shadow so the sub-tab visually tucks underneath the Capes tab
+        gfx.fill(x + 1, y, x + w - 1, y + 1, 0xBB0A0A0E);
+
+        // Center 10x12 cape + eye emblem inside the 16x16 interior of the 18x18 sub-tab
+        drawCapeToggleIcon(gfx, x + 1, y + 1, hidden, hovered);
+    }
+
+    private void drawCapeToggleIcon(GuiGraphicsExtractor gfx, int bx, int by, boolean hidden, boolean hovered) {
+        int cutout = 0xFF161820;
+
+        int claspColor;
+        int collarColor;
+        int capeLight;
+        int capeBase;
+        int capeShadow;
+        if (hidden) {
+            // Muted/dimmed cape silhouette so the closed eye remains the clear focal point
+            claspColor = hovered ? 0xFF70829E : 0xFF5C6B82;
+            collarColor = hovered ? 0xFF666B7A : 0xFF545866;
+            capeLight = hovered ? 0xFF7C8291 : 0xFF666C7A;
+            capeBase = hovered ? 0xFF666C7A : 0xFF525764;
+            capeShadow = hovered ? 0xFF4E5360 : 0xFF3E424E;
+        } else {
+            // Slightly brighter cape silhouette behind the open eye when capes are visible
+            claspColor = hovered ? 0xFFA2D2FF : 0xFF88C0FF;
+            collarColor = hovered ? 0xFF9EA6BA : 0xFF7D8599;
+            capeLight = hovered ? 0xFFB8C0D0 : 0xFF9AA2B4;
+            capeBase = hovered ? 0xFF949CAE : 0xFF7A8294;
+            capeShadow = hovered ? 0xFF6F7688 : 0xFF5A6173;
+        }
+
+        // --- MINI CAPE SILHOUETTE (10x12: cols 3..12, rows 2..13) ---
+        // Two small 2x2 shoulder clasps connected by a thin 1px collar strap
+        gfx.fill(bx + 4, by + 2, bx + 6, by + 4, claspColor);
+        gfx.fill(bx + 10, by + 2, bx + 12, by + 4, claspColor);
+        gfx.fill(bx + 6, by + 3, bx + 10, by + 4, collarColor);
+
+        // Upper shoulder drape (8px wide: cols 4..11, rows 4..5)
+        gfx.fill(bx + 4, by + 4, bx + 5, by + 6, capeLight);
+        gfx.fill(bx + 5, by + 4, bx + 11, by + 6, capeBase);
+        gfx.fill(bx + 11, by + 4, bx + 12, by + 6, capeShadow);
+
+        // Hanging cape body (10px wide: cols 3..12, rows 6..12)
+        gfx.fill(bx + 3, by + 6, bx + 4, by + 13, capeLight);
+        gfx.fill(bx + 4, by + 6, bx + 12, by + 13, capeBase);
+        gfx.fill(bx + 12, by + 6, bx + 13, by + 13, capeShadow);
+
+        // Subtle inner vertical fold + shadow above bottom notch
+        gfx.fill(bx + 7, by + 5, bx + 8, by + 13, capeShadow);
+        gfx.fill(bx + 8, by + 12, bx + 9, by + 13, capeShadow);
+
+        // Twin-tail notched bottom hem (cols 3..6 and 9..12, row 13; 2px center notch at cols 7..8)
+        gfx.fill(bx + 3, by + 13, bx + 4, by + 14, capeLight);
+        gfx.fill(bx + 4, by + 13, bx + 7, by + 14, capeBase);
+        gfx.fill(bx + 9, by + 13, bx + 12, by + 14, capeBase);
+        gfx.fill(bx + 12, by + 13, bx + 13, by + 14, capeShadow);
+
+        if (!hidden) {
+            // --- OPEN EYE (10x5 almond: cols 3..12, rows 6..10) ---
+            // 1px dark cutout silhouette & inner eye cavity
+            gfx.fill(bx + 6, by + 5, bx + 10, by + 6, cutout);
+            gfx.fill(bx + 4, by + 6, bx + 12, by + 7, cutout);
+            gfx.fill(bx + 3, by + 7, bx + 13, by + 8, cutout);
+            gfx.fill(bx + 2, by + 8, bx + 14, by + 9, cutout);
+            gfx.fill(bx + 3, by + 9, bx + 13, by + 10, cutout);
+            gfx.fill(bx + 4, by + 10, bx + 12, by + 11, cutout);
+            gfx.fill(bx + 6, by + 11, bx + 10, by + 12, cutout);
+
+            int upperLid = hovered ? 0xFFFFFFFF : 0xFFF2F5FA;
+            int lowerLid = hovered ? 0xFFE2E8F4 : 0xFFD0D8E8;
+            int irisColor = hovered ? 0xFFA2D2FF : 0xFF88C0FF;
+
+            // Upper eyelid arch + outer almond corners
+            gfx.fill(bx + 6, by + 6, bx + 10, by + 7, upperLid);
+            gfx.fill(bx + 4, by + 7, bx + 6, by + 8, upperLid);
+            gfx.fill(bx + 10, by + 7, bx + 12, by + 8, upperLid);
+            gfx.fill(bx + 3, by + 8, bx + 4, by + 9, upperLid);
+            gfx.fill(bx + 12, by + 8, bx + 13, by + 9, upperLid);
+
+            // Lower eyelid arch
+            gfx.fill(bx + 4, by + 9, bx + 6, by + 10, lowerLid);
+            gfx.fill(bx + 10, by + 9, bx + 12, by + 10, lowerLid);
+            gfx.fill(bx + 6, by + 10, bx + 10, by + 11, lowerLid);
+
+            // Centered 2x2 sky-blue iris/pupil
+            gfx.fill(bx + 7, by + 7, bx + 9, by + 9, irisColor);
+        } else {
+            // --- CLOSED EYE (10x4 downward arc + lashes: cols 3..12, rows 7..10) ---
+            // 1px dark cutout backing separating the closed lid and lashes from the cape behind
+            gfx.fill(bx + 3, by + 6, bx + 5, by + 7, cutout);
+            gfx.fill(bx + 11, by + 6, bx + 13, by + 7, cutout);
+            gfx.fill(bx + 2, by + 7, bx + 6, by + 8, cutout);
+            gfx.fill(bx + 10, by + 7, bx + 14, by + 8, cutout);
+            gfx.fill(bx + 3, by + 8, bx + 13, by + 9, cutout);
+            gfx.fill(bx + 3, by + 9, bx + 13, by + 10, cutout);
+            gfx.fill(bx + 4, by + 10, bx + 12, by + 11, cutout);
+            gfx.fill(bx + 6, by + 11, bx + 7, by + 12, cutout);
+            gfx.fill(bx + 9, by + 11, bx + 10, by + 12, cutout);
+
+            int lidColor = hovered ? 0xFFF2F5FA : 0xFFE2E6F0;
+            int lashColor = hovered ? 0xFFD0D8E8 : 0xFFB8C0D0;
+
+            // Smooth downward-curving closed eyelid arc (outer corners higher, center dipping down)
+            gfx.fill(bx + 3, by + 7, bx + 4, by + 8, lidColor);
+            gfx.fill(bx + 12, by + 7, bx + 13, by + 8, lidColor);
+            gfx.fill(bx + 4, by + 8, bx + 6, by + 9, lidColor);
+            gfx.fill(bx + 10, by + 8, bx + 12, by + 9, lidColor);
+            gfx.fill(bx + 6, by + 9, bx + 10, by + 10, lidColor);
+
+            // Crisp 1px downward eyelash ticks along the underside
+            gfx.fill(bx + 4, by + 9, bx + 5, by + 10, lashColor);
+            gfx.fill(bx + 11, by + 9, bx + 12, by + 10, lashColor);
+            gfx.fill(bx + 6, by + 10, bx + 7, by + 11, lashColor);
+            gfx.fill(bx + 9, by + 10, bx + 10, by + 11, lashColor);
+        }
+    }
+
     private void renderSideTabs(GuiGraphicsExtractor gfx, int mouseX, int mouseY, boolean allowHover) {
         if (this.skinList == null) {
             return;
         }
         SkinSelectionList.ListMode hoveredTab = allowHover ? getHoveredSideTab(mouseX, mouseY) : null;
+        boolean hoveredCapeToggle = allowHover && hoveredTab == null && isOverCapeHideButton(mouseX, mouseY);
 
         // Crisp 1px vertical right border for the list, split cleanly around the active tab opening
         int borderX = getSideTabAnchorX() - 1;
@@ -781,6 +977,9 @@ public class SkinSelectionScreen extends Screen{
             gfx.fill(borderX, Math.max(listTop, activeOpenBottom), borderX + 1, listBottom, listBorderColor);
         }
 
+        // Draw hanging Cape Toggle sub-tab first so the Capes tab's bottom border and shadow layer cleanly over its top edge
+        renderCapeHideButton(gfx, hoveredCapeToggle);
+
         // Draw inactive tab first, active tab second so active state always layers cleanly in front
         for (SkinSelectionList.ListMode mode : SkinSelectionList.ListMode.values()) {
             if (mode != this.activeMode) {
@@ -791,6 +990,9 @@ public class SkinSelectionScreen extends Screen{
 
         if (hoveredTab != null) {
             String tooltip = hoveredTab == SkinSelectionList.ListMode.SKINS ? "Skins" : "Capes";
+            gfx.setTooltipForNextFrame(this.font, Component.literal(tooltip), mouseX, mouseY);
+        } else if (hoveredCapeToggle) {
+            String tooltip = CapeManager.isCapeHidden() ? "Show Cape" : "Hide Cape";
             gfx.setTooltipForNextFrame(this.font, Component.literal(tooltip), mouseX, mouseY);
         }
     }
@@ -1053,7 +1255,8 @@ public class SkinSelectionScreen extends Screen{
                 || (this.modelDropdown.isOpen()
                 && this.modelDropdown.isPointOverAnchor(this.modelDropdownButton, mouseX, mouseY));
         boolean listReordering = this.skinList != null && this.skinList.isReorderingDrag();
-        boolean pointerOverSideTab = !anyDropdownOpen && !listReordering && getHoveredSideTab(mouseX, mouseY) != null;
+        boolean pointerOverSideTab = !anyDropdownOpen && !listReordering
+                && (getHoveredSideTab(mouseX, mouseY) != null || isOverCapeHideButton(mouseX, mouseY));
 
         if (this.skinList != null) {
             this.skinList.setHoverBlocked(anyDropdownOpen || pointerOverSideTab);
@@ -1111,11 +1314,14 @@ public class SkinSelectionScreen extends Screen{
             }
 
             // Resolve cape display name & color
-            String capeDisplayName = "None";
+            String capeDisplayName = "Default";
             int capeColor = 0xFFAAAAAA;
             if (tempSelectedCape != null && tempSelectedCape.name() != null) {
                 capeDisplayName = stripPngExtension(tempSelectedCape.name());
                 capeColor = !tempSelectedCape.isValid() ? 0xFFFF5555 : 0xFFFFFFFF;
+            } else if (CapeManager.isCapeHidden()) {
+                capeDisplayName = "Hidden";
+                capeColor = 0xFFFFBB00;
             } else {
                 String activeCape = CapeManager.getActiveCapeName();
                 if (activeCape != null && !activeCape.isBlank()) {
@@ -1194,6 +1400,10 @@ public class SkinSelectionScreen extends Screen{
             SkinSelectionList.ListMode clickedTab = getHoveredSideTab(event.x(), event.y());
             if (clickedTab != null) {
                 switchMode(clickedTab);
+                return true;
+            }
+            if (isOverCapeHideButton(event.x(), event.y())) {
+                handleCapeHideToggle();
                 return true;
             }
         }

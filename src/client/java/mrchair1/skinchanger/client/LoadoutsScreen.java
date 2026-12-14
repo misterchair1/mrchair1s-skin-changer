@@ -119,7 +119,7 @@ public class LoadoutsScreen extends Screen {
         this.parent = parent;
         this.currentSnapshot = currentSnapshot != null
                 ? currentSnapshot
-                : new LoadoutManager.LoadoutSnapshot(null, null, LoadoutManager.LoadoutModelMode.AUTO);
+                : new LoadoutManager.LoadoutSnapshot(null, null, LoadoutManager.LoadoutModelMode.AUTO, false);
         LoadoutManager.init();
     }
 
@@ -299,13 +299,18 @@ public class LoadoutsScreen extends Screen {
                 ? slot.modelMode().toPlayerModelType()
                 : baseModel;
 
-        // Cape texture: explicit custom cape if present, else null when capeName == null (None)
-        // Note: if capeName == null, we show NO custom cape (vanilla cape if player has one, matching resetCape())
-        ClientAsset.Texture capeTex = realSkin.cape();
-        ClientAsset.Texture elytraTex = realSkin.elytra();
-        if (slot.capeName() != null && !inspection.capeMissing() && cache.capeTexture() != null) {
+        // Cape texture: null when slot hides capes, explicit custom cape if present, else vanilla cape
+        ClientAsset.Texture capeTex;
+        ClientAsset.Texture elytraTex;
+        if (slot.capeHidden()) {
+            capeTex = null;
+            elytraTex = null;
+        } else if (slot.capeName() != null && !inspection.capeMissing() && cache.capeTexture() != null) {
             capeTex = new ClientAsset.ResourceTexture(cache.capeTexture(), cache.capeTexture());
             elytraTex = capeTex;
+        } else {
+            capeTex = realSkin.cape();
+            elytraTex = realSkin.elytra();
         }
 
         return new PlayerSkin(bodyTex, capeTex, elytraTex, effectiveModel, true);
@@ -356,7 +361,8 @@ public class LoadoutsScreen extends Screen {
                 slotIndex,
                 this.currentSnapshot.skinName(),
                 this.currentSnapshot.capeName(),
-                this.currentSnapshot.modelMode()
+                this.currentSnapshot.modelMode(),
+                this.currentSnapshot.capeHidden()
         );
         refreshSlotCache(slotIndex);
         syncSlotWidgets(slotIndex);
@@ -457,9 +463,11 @@ public class LoadoutsScreen extends Screen {
         String skinLabel = this.currentSnapshot.skinName() != null
                 ? stripPngExtension(this.currentSnapshot.skinName())
                 : "Default";
-        String capeLabel = this.currentSnapshot.capeName() != null
-                ? stripPngExtension(this.currentSnapshot.capeName())
-                : "None";
+        String capeLabel = this.currentSnapshot.capeHidden()
+                ? "Hidden"
+                : (this.currentSnapshot.capeName() != null
+                        ? stripPngExtension(this.currentSnapshot.capeName())
+                        : "Default");
         String modelSuffix = this.currentSnapshot.modelMode() != LoadoutManager.LoadoutModelMode.AUTO
                 ? " (" + this.currentSnapshot.modelMode().displayLabel() + ")"
                 : "";
@@ -532,12 +540,14 @@ public class LoadoutsScreen extends Screen {
 
         // Skin detail line
         String skinValue = slot.skinName() != null ? stripPngExtension(slot.skinName()) : "Default";
+        int skinNormalColor = slot.skinName() != null ? COLOR_TEXT : COLOR_LABEL;
         drawDetailLine(
                 gfx,
                 "Skin: ",
                 skinValue,
                 inspection.skinMissing(),
                 slot.skinName(),
+                skinNormalColor,
                 detailX,
                 layout.detailsY(),
                 detailMaxW,
@@ -546,13 +556,19 @@ public class LoadoutsScreen extends Screen {
         );
 
         // Cape detail line
-        String capeValue = slot.capeName() != null ? stripPngExtension(slot.capeName()) : "None";
+        String capeValue = slot.capeHidden()
+                ? "Hidden"
+                : (slot.capeName() != null ? stripPngExtension(slot.capeName()) : "Default");
+        int capeNormalColor = slot.capeHidden()
+                ? COLOR_WARN
+                : (slot.capeName() != null ? COLOR_TEXT : COLOR_LABEL);
         drawDetailLine(
                 gfx,
                 "Cape: ",
                 capeValue,
                 inspection.capeMissing(),
                 slot.capeName(),
+                capeNormalColor,
                 detailX,
                 layout.detailsY() + 10,
                 detailMaxW,
@@ -567,6 +583,7 @@ public class LoadoutsScreen extends Screen {
             String value,
             boolean missing,
             @Nullable String rawFileName,
+            int normalValueColor,
             int x,
             int y,
             int maxWidth,
@@ -594,9 +611,7 @@ public class LoadoutsScreen extends Screen {
             truncated = !displayValue.equals(value);
         }
 
-        int valueColor = missing
-                ? COLOR_ERROR
-                : (("Default".equals(value) || "None".equals(value)) ? COLOR_LABEL : COLOR_TEXT);
+        int valueColor = missing ? COLOR_ERROR : normalValueColor;
 
         gfx.text(this.font, prefix, x, y, COLOR_LABEL);
         gfx.text(this.font, displayValue, x + prefixW, y, valueColor);
@@ -862,9 +877,11 @@ public class LoadoutsScreen extends Screen {
             String skinLabel = this.incomingSnapshot.skinName() != null
                     ? stripPngExtension(this.incomingSnapshot.skinName())
                     : "Default";
-            String capeLabel = this.incomingSnapshot.capeName() != null
-                    ? stripPngExtension(this.incomingSnapshot.capeName())
-                    : "None";
+            String capeLabel = this.incomingSnapshot.capeHidden()
+                    ? "Hidden"
+                    : (this.incomingSnapshot.capeName() != null
+                            ? stripPngExtension(this.incomingSnapshot.capeName())
+                            : "Default");
             String modelSuffix = this.incomingSnapshot.modelMode() != LoadoutManager.LoadoutModelMode.AUTO
                     ? " (" + this.incomingSnapshot.modelMode().displayLabel() + ")"
                     : "";

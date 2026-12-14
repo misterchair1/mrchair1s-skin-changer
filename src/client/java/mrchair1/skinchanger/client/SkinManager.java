@@ -68,6 +68,7 @@ public class SkinManager {
     public static String activeSkinName = null;
     public static String activeSkinModelMode = "AUTO";
     public static String activeCapeName = null;
+    public static boolean capeHidden = false;
 
     private static CustomOrderStore customOrderStore;
 
@@ -631,6 +632,7 @@ public class SkinManager {
             activeSkinModelMode = serializeModelOverride(parseModelOverride(props.getProperty("activeSkinModel", "AUTO")));
             String savedCape = props.getProperty("activeCape", "").trim();
             activeCapeName = savedCape.isEmpty() ? null : savedCape;
+            capeHidden = Boolean.parseBoolean(props.getProperty("capeHidden", "false"));
 
             // One-time migration from legacy comma-separated customOrder property into custom_order.json
             if (!hadOrderFile) {
@@ -683,6 +685,7 @@ public class SkinManager {
             props.setProperty("activeSkin", activeSkinName != null ? activeSkinName : "");
             props.setProperty("activeSkinModel", activeSkinModelMode != null ? activeSkinModelMode : "AUTO");
             props.setProperty("activeCape", activeCapeName != null ? activeCapeName : "");
+            props.setProperty("capeHidden", String.valueOf(capeHidden));
 
             props.store(out, "MrChair1's Skin Changer Settings");
         } catch (Exception e) {

@@ -153,7 +153,8 @@ public class KeyInputHandler {
 
     static void handleResetCape() {
         String activeCape = CapeManager.getActiveCapeName();
-        if (activeCape == null || activeCape.isBlank()) {
+        boolean hadCape = (activeCape != null && !activeCape.isBlank()) || CapeManager.isCapeHidden();
+        if (!hadCape) {
             NotificationManager.showHud("Already using default cape", NotificationManager.COLOR_MUTED);
             return;
         }
@@ -166,7 +167,7 @@ public class KeyInputHandler {
         SkinManager.ensurePersistedSkinLoaded();
         boolean hadSkin = SkinManager.currentSkinInfo != null || SkinManager.modelOverride != null;
         String activeCape = CapeManager.getActiveCapeName();
-        boolean hadCape = activeCape != null && !activeCape.isBlank();
+        boolean hadCape = (activeCape != null && !activeCape.isBlank()) || CapeManager.isCapeHidden();
 
         if (!hadSkin && !hadCape) {
             NotificationManager.showHud("Already using default skin & cape", NotificationManager.COLOR_MUTED);
@@ -186,17 +187,16 @@ public class KeyInputHandler {
 
     static void handleToggleCape() {
         CapeManager.ToggleCapeResult result = CapeManager.toggleCape();
+        SkinManager.playClickSound();
         switch (result.status()) {
-            case HIDDEN -> {
-                SkinManager.playClickSound();
-                NotificationManager.showHud("Cape hidden", NotificationManager.COLOR_WARN);
+            case HIDDEN -> NotificationManager.showHud("Cape hidden", NotificationManager.COLOR_WARN);
+            case SHOWN -> {
+                if (result.capeName() != null && !result.capeName().isBlank()) {
+                    NotificationManager.showHud("Cape shown: " + stripPngExtension(result.capeName()), NotificationManager.COLOR_SUCCESS);
+                } else {
+                    NotificationManager.showHud("Cape shown", NotificationManager.COLOR_INFO);
+                }
             }
-            case RESTORED -> {
-                SkinManager.playClickSound();
-                NotificationManager.showHud("Cape restored: " + stripPngExtension(result.capeName()), NotificationManager.COLOR_SUCCESS);
-            }
-            case NO_PREVIOUS -> NotificationManager.showHud("No previous cape to restore", NotificationManager.COLOR_WARN);
-            case MISSING_OR_INVALID -> NotificationManager.showHud("Previous cape is no longer available", NotificationManager.COLOR_ERROR);
         }
     }
 

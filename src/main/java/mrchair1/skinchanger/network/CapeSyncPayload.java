@@ -10,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 
-public record CapeSyncPayload(UUID playerUuid, byte[] capeData) implements CustomPacketPayload {
+public record CapeSyncPayload(UUID playerUuid, boolean hidden, byte[] capeData) implements CustomPacketPayload {
 
     public static final int MAX_CAPE_PAYLOAD_BYTES = 256 * 1024; // 256 KiB cap
 
@@ -19,6 +19,7 @@ public record CapeSyncPayload(UUID playerUuid, byte[] capeData) implements Custo
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CapeSyncPayload> CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, CapeSyncPayload::playerUuid,
+            ByteBufCodecs.BOOL, CapeSyncPayload::hidden,
             ByteBufCodecs.byteArray(MAX_CAPE_PAYLOAD_BYTES), CapeSyncPayload::capeData,
             CapeSyncPayload::new
     );

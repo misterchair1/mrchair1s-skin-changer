@@ -289,7 +289,7 @@ public final class SkinChangerCommands {
         sendHelpLine(source, prefix + " cape <name>", "Apply a local cape");
         sendHelpLine(source, prefix + " loadout <1 | 2 | 3 | next>", "Apply or cycle loadouts");
         sendHelpLine(source, prefix + " reset [skin | cape | all]", "Reset skin and/or cape");
-        sendHelpLine(source, prefix + " toggle cape", "Hide or restore active cape");
+        sendHelpLine(source, prefix + " toggle cape", "Hide or show your cape");
         sendHelpLine(source, prefix + " random", "Apply a random valid skin");
         sendHelpLine(source, prefix + " vision [on | off | toggle]", "Toggle Real Skin Vision");
         sendHelpLine(source, prefix + " fetch <skin | cape> <source>", "Download by username or URL");
