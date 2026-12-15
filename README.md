@@ -1,6 +1,6 @@
 # MrChair1's Skin Changer
 
-A Fabric mod for switching custom skins and capes in-game, with multiplayer sync.
+A Fabric and NeoForge mod for switching custom skins and capes in-game, with cross-loader multiplayer sync.
 
 [Modrinth](https://modrinth.com/mod/mrchair1s-skin-changer) | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/mrchair1s-skin-changer) | [Discord](https://discord.gg/RgaQ555vXq) | [YouTube](https://www.youtube.com/@MrChair1) | [Ko-fi](https://ko-fi.com/mrchair1)
 
@@ -33,19 +33,27 @@ All commands are client-side with tab-completion for local skin and cape files. 
 
 ## Installation
 
-1. Install Fabric Loader and Fabric API for your Minecraft version.
-2. Download the `.jar` from [Modrinth](https://modrinth.com/mod/mrchair1s-skin-changer) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/mrchair1s-skin-changer).
+1. Install **Fabric** (Fabric Loader + Fabric API) or **NeoForge** for Minecraft `26.2`.
+2. Download the matching `.jar` for your loader from [Modrinth](https://modrinth.com/mod/mrchair1s-skin-changer) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/mrchair1s-skin-changer).
 3. Drop it into your Minecraft `mods` folder.
 
 ## Building from Source
 
-Each supported Minecraft version has its own branch (e.g., `26.2`).
+This Stonecutter multi-loader workspace builds both **Fabric** and **NeoForge** targets for Minecraft `26.2` from the shared codebase (requires Java 25).
+
+Snapshot build:
 
 ```bash
-./gradlew build
+./gradlew buildAndCollect
 ```
 
-Output `.jar` files go to `build/libs/`.
+Release build (without `-SNAPSHOT`):
+
+```bash
+MOD_IS_RELEASE=true ./gradlew buildAndCollect
+```
+
+Collected output `.jar` files go to `build/libs/<version>/`.
 
 ## Bug Reports
 
