@@ -1,5 +1,6 @@
 package mrchair1.skinchanger.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import mrchair1.skinchanger.MrChair1SSkinChanger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -344,7 +345,7 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
         if (this.isOverScrollbar(event.x(), event.y())) {
             cancelDrag();
             clearDoubleClickTracking();
-            if (event.button() == 0 && this.scrollable()) {
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.scrollable()) {
                 int thumbTop = this.scrollBarY();
                 int thumbHeight = this.scrollerHeight();
                 // Clicking directly on the track outside the thumb jumps cleanly to that position
@@ -362,7 +363,7 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
 
     @Override
     public boolean mouseDragged(@NonNull MouseButtonEvent event, double dragX, double dragY) {
-        if (this.dragCandidate != null && event.button() == 0) {
+        if (this.dragCandidate != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             this.dragMouseX = event.x();
             this.dragMouseY = event.y();
 
@@ -778,13 +779,13 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
                 return true;
             }
 
-            if (event.button() == 0 && SkinSelectionList.this.canDragReorder()) {
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && SkinSelectionList.this.canDragReorder()) {
                 SkinSelectionList.this.beginDragCandidate(this, event.x(), event.y());
                 return true;
             }
 
             confirmingDelete = false;
-            handleSelectClick(event.button() == 0);
+            handleSelectClick(event.button() == InputConstants.MOUSE_BUTTON_LEFT);
             return true;
         }
 

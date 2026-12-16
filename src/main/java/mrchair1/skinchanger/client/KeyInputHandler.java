@@ -5,7 +5,6 @@ import mrchair1.skinchanger.MrChair1SSkinChanger;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.PlayerModelType;
-import org.lwjgl.glfw.GLFW;
 
 //? fabric {
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -45,7 +44,6 @@ public class KeyInputHandler {
     private static KeyMapping registerUnbound(String translationKey, KeyMapping.Category category, Consumer<KeyMapping> registrar) {
         return createAndRegister(new KeyMapping(
                 translationKey,
-                InputConstants.Type.KEYSYM,
                 InputConstants.UNKNOWN.getValue(),
                 category
         ), registrar);
@@ -55,8 +53,7 @@ public class KeyInputHandler {
         // Register in logical order inside the mod's Controls category
         openSkinsMenuKey = createAndRegister(new KeyMapping(
                 "key.mrchair1s-skin-changer.open_skins_menu",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_K,
+                InputConstants.KEY_K,
                 category
         ), registrar);
         openLoadoutsMenuKey = registerUnbound("key.mrchair1s-skin-changer.open_loadouts_menu", category, registrar);

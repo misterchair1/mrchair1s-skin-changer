@@ -1,5 +1,6 @@
 package mrchair1.skinchanger.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -13,7 +14,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -338,7 +338,7 @@ public class SettingsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0 && isOverScrollbar(event.x(), event.y())) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && isOverScrollbar(event.x(), event.y())) {
             int thumbY = getScrollThumbY();
             int thumbH = getScrollThumbHeight();
             if (event.y() >= thumbY && event.y() <= thumbY + thumbH) {
@@ -351,7 +351,7 @@ public class SettingsScreen extends Screen {
             return true;
         }
 
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             int clickedIndex = findRowAt(event.x(), event.y());
             if (clickedIndex >= 0) {
                 rows.get(clickedIndex).onClick().run();
@@ -365,7 +365,7 @@ public class SettingsScreen extends Screen {
 
     @Override
     public boolean mouseDragged(@NonNull MouseButtonEvent event, double dragX, double dragY) {
-        if (this.draggingScrollbar && event.button() == 0) {
+        if (this.draggingScrollbar && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             updateScrollFromMouseY(event.y());
             return true;
         }
@@ -374,7 +374,7 @@ public class SettingsScreen extends Screen {
 
     @Override
     public boolean mouseReleased(@NonNull MouseButtonEvent event) {
-        if (this.draggingScrollbar && event.button() == 0) {
+        if (this.draggingScrollbar && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             this.draggingScrollbar = false;
             return true;
         }
@@ -406,19 +406,19 @@ public class SettingsScreen extends Screen {
     public boolean keyPressed(@NonNull KeyEvent event) {
         if (isScrollable()) {
             int key = event.key();
-            if (key == GLFW.GLFW_KEY_DOWN) {
+            if (key == InputConstants.KEY_DOWN) {
                 this.scrollOffset = Mth.clamp(this.scrollOffset + SCROLL_STEP_PX, 0.0, this.maxScroll);
                 return true;
             }
-            if (key == GLFW.GLFW_KEY_UP) {
+            if (key == InputConstants.KEY_UP) {
                 this.scrollOffset = Mth.clamp(this.scrollOffset - SCROLL_STEP_PX, 0.0, this.maxScroll);
                 return true;
             }
-            if (key == GLFW.GLFW_KEY_PAGE_DOWN) {
+            if (key == InputConstants.KEY_PAGEDOWN) {
                 this.scrollOffset = Mth.clamp(this.scrollOffset + (this.viewportBottom - this.viewportTop), 0.0, this.maxScroll);
                 return true;
             }
-            if (key == GLFW.GLFW_KEY_PAGE_UP) {
+            if (key == InputConstants.KEY_PAGEUP) {
                 this.scrollOffset = Mth.clamp(this.scrollOffset - (this.viewportBottom - this.viewportTop), 0.0, this.maxScroll);
                 return true;
             }

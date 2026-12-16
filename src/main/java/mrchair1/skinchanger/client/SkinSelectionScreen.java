@@ -1,6 +1,10 @@
 package mrchair1.skinchanger.client;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.blaze3d.platform.InputConstants;
+//? if >=26.3 {
+/*import com.mojang.blaze3d.Blaze3D;
+*///?}
 import mrchair1.skinchanger.MrChair1SSkinChanger;
 import static mrchair1.skinchanger.MrChair1SSkinChanger.LOGGER;
 
@@ -21,11 +25,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+//? if <26.3 {
 import net.minecraft.util.Util;
+//?}
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import org.jspecify.annotations.NonNull;
-import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.io.IOException;
@@ -509,7 +514,11 @@ public class SkinSelectionScreen extends Screen{
         this.folderButton = Button.builder(Component.empty(), _ -> {
             try {
                 File targetFolder = isCapeMode() ? CapeManager.getCapesFolder() : SkinManager.getSkinsFolder();
+                //? if >=26.3 {
+                /*Blaze3D.openPath(targetFolder.toPath());
+                *///?} else {
                 Util.getPlatform().openUri(targetFolder.toURI());
+                //?}
             } catch (Exception e) { LOGGER.error("Failed to open file manager!", e); }
         }).bounds(startX + iconBtnSize + btnPadding, buttonY, iconBtnSize, iconBtnSize).build();
         this.addRenderableWidget(this.folderButton);
@@ -1396,7 +1405,7 @@ public class SkinSelectionScreen extends Screen{
             return this.modelDropdown.handleMouseClicked(this.modelDropdownButton, this.width, event.x(), event.y(), event.button());
         }
 
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             SkinSelectionList.ListMode clickedTab = getHoveredSideTab(event.x(), event.y());
             if (clickedTab != null) {
                 switchMode(clickedTab);
@@ -1522,7 +1531,7 @@ public class SkinSelectionScreen extends Screen{
 
     @Override
     public boolean keyPressed(@NonNull KeyEvent event) {
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (event.key() == InputConstants.KEY_ESCAPE) {
             if (this.filterDropdown.isOpen()) {
                 this.filterDropdown.setOpen(false);
                 return true;
@@ -1538,7 +1547,7 @@ public class SkinSelectionScreen extends Screen{
         }
 
         if (this.searchBox.isFocused()) {
-            if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            if (event.key() == InputConstants.KEY_ESCAPE) {
                 this.onClose();
                 return true;
             }

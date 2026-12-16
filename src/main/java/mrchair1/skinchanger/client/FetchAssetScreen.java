@@ -1,5 +1,6 @@
 package mrchair1.skinchanger.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -12,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import org.jspecify.annotations.NonNull;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.Objects;
@@ -306,7 +306,7 @@ public class FetchAssetScreen extends Screen {
             return true;
         }
 
-        if (event.button() == 0 && !this.fetching) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !this.fetching) {
             if (isOverToggleSegment(0, event.x(), event.y())) {
                 selectType(SkinDownloader.AssetType.SKIN);
                 return true;
@@ -346,17 +346,17 @@ public class FetchAssetScreen extends Screen {
     @Override
     public boolean keyPressed(@NonNull KeyEvent event) {
         int key = event.key();
-        if (key == GLFW.GLFW_KEY_ESCAPE) {
+        if (key == InputConstants.KEY_ESCAPE) {
             this.onClose();
             return true;
         }
-        if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+        if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
             if (!this.fetching) {
                 startDownload();
             }
             return true;
         }
-        if (key == GLFW.GLFW_KEY_TAB && !this.fetching) {
+        if (key == InputConstants.KEY_TAB && !this.fetching) {
             if (this.sourceBox != null && this.sourceBox.isFocused()) {
                 this.setFocused(this.filenameBox);
             } else {

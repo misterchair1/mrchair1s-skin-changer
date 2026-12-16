@@ -31,6 +31,17 @@ public abstract class GuiSkinRendererMixin {
         if (skinState.playerModel() instanceof PlayerPreviewWidget.CapedPlayerModel capedModel) {
             Identifier capeTexture = capedModel.getCapeTexture();
             if (capeTexture != null) {
+                //? if >=26.3 {
+                /*submitNodeCollector.submitModel(
+                        capedModel.getCapeModel(),
+                        Unit.INSTANCE,
+                        modelStack,
+                        capeTexture,
+                        15728880,
+                        OverlayTexture.NO_OVERLAY,
+                        0
+                );
+                *///?} else {
                 submitNodeCollector.submitModel(
                         capedModel.getCapeModel(),
                         Unit.INSTANCE,
@@ -41,6 +52,7 @@ public abstract class GuiSkinRendererMixin {
                         0,
                         null
                 );
+                //?}
             }
         }
     }

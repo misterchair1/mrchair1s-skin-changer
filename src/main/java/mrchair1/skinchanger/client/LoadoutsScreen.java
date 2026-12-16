@@ -1,6 +1,7 @@
 package mrchair1.skinchanger.client;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.blaze3d.platform.InputConstants;
 import mrchair1.skinchanger.MrChair1SSkinChanger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -21,7 +22,6 @@ import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.Locale;
 import java.util.Objects;
@@ -714,13 +714,13 @@ public class LoadoutsScreen extends Screen {
         }
 
         // Click outside panel dismisses modal cleanly
-        if (event.button() == 0 && !isInsidePanel(event.x(), event.y())) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !isInsidePanel(event.x(), event.y())) {
             this.onClose();
             return true;
         }
 
         // Check card header rename pencil icon clicks
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             for (int i = 0; i < LoadoutManager.SLOT_COUNT; i++) {
                 if (this.cardLayouts[i] != null && this.cardLayouts[i].isOverRename(event.x(), event.y())) {
                     Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
@@ -743,18 +743,18 @@ public class LoadoutsScreen extends Screen {
     @Override
     public boolean keyPressed(@NonNull KeyEvent event) {
         if (this.editingSlotIndex >= 0 && this.renameBox != null) {
-            if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            if (event.key() == InputConstants.KEY_ESCAPE) {
                 cancelInlineRename();
                 return true;
             }
-            if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER) {
+            if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) {
                 commitInlineRenameIfActive();
                 return true;
             }
             return this.renameBox.keyPressed(event);
         }
 
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (event.key() == InputConstants.KEY_ESCAPE) {
             this.onClose();
             return true;
         }
@@ -901,7 +901,7 @@ public class LoadoutsScreen extends Screen {
 
         @Override
         public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
-            if (event.button() == 0 && !isInsideDialog(event.x(), event.y())) {
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !isInsideDialog(event.x(), event.y())) {
                 this.onClose();
                 return true;
             }
@@ -916,7 +916,7 @@ public class LoadoutsScreen extends Screen {
 
         @Override
         public boolean keyPressed(@NonNull KeyEvent event) {
-            if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            if (event.key() == InputConstants.KEY_ESCAPE) {
                 this.onClose();
                 return true;
             }

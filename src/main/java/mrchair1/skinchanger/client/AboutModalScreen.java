@@ -1,5 +1,6 @@
 package mrchair1.skinchanger.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import mrchair1.skinchanger.platform.PlatformHelper;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
@@ -14,8 +15,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.jspecify.annotations.NonNull;
-import org.lwjgl.glfw.GLFW;
 
+import java.net.URI;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
@@ -206,7 +207,7 @@ public class AboutModalScreen extends Screen {
 
     private void openExternalLink(String url) {
         NotificationManager.clearMenu();
-        ConfirmLinkScreen.confirmLinkNow(this, url);
+        ConfirmLinkScreen.confirmLinkNow(this, URI.create(url));
     }
 
     private boolean isInsidePanel(double mouseX, double mouseY) {
@@ -386,11 +387,11 @@ public class AboutModalScreen extends Screen {
 
     @Override
     public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0 && !isInsidePanel(event.x(), event.y())) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !isInsidePanel(event.x(), event.y())) {
             this.onClose();
             return true;
         }
-        if (event.button() == 0 && isInsideTipBox(event.x(), event.y())) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && isInsideTipBox(event.x(), event.y())) {
             cycleTip();
             return true;
         }
@@ -417,7 +418,7 @@ public class AboutModalScreen extends Screen {
 
     @Override
     public boolean keyPressed(@NonNull KeyEvent event) {
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (event.key() == InputConstants.KEY_ESCAPE) {
             this.onClose();
             return true;
         }

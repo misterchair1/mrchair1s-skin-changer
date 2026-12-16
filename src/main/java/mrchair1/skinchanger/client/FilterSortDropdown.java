@@ -1,5 +1,6 @@
 package mrchair1.skinchanger.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -211,7 +212,7 @@ public class FilterSortDropdown {
         }
 
         if (isPointOverAnchor(anchor, mouseX, mouseY)) {
-            if (button == 0) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT) {
                 open = false;
                 playUiClick();
             }
@@ -223,7 +224,7 @@ public class FilterSortDropdown {
             return true;
         }
 
-        if (button != 0) {
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) {
             return true;
         }
 
