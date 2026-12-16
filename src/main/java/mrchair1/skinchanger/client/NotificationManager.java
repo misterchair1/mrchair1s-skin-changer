@@ -5,7 +5,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.effect.MobEffectInstance;
 
@@ -107,7 +106,7 @@ public final class NotificationManager {
             } else {
                 // Currently sliding out — smoothly reverse back into slide-in from current X ratio
                 long outElapsed = previousElapsed - SLIDE_MS - HOLD_MS;
-                float outT = Mth.clamp(outElapsed / (float) SLIDE_MS, 0.0F, 1.0F);
+                float outT = Math.clamp(outElapsed / (float) SLIDE_MS, 0.0F, 1.0F);
                 float currentOffsetRatio = outT * outT;
                 float mappedInT = 1.0F - (float) Math.sqrt(currentOffsetRatio);
                 accumulatedMs = (long) (mappedInT * SLIDE_MS);
@@ -233,7 +232,7 @@ public final class NotificationManager {
         }
 
         // Life bar at the bottom, shrinking smoothly during the 3-second hold phase
-        long holdElapsed = Mth.clamp(elapsed - SLIDE_MS, 0L, HOLD_MS);
+        long holdElapsed = Math.clamp(elapsed - SLIDE_MS, 0L, HOLD_MS);
         float lifeRatio = 1.0F - (holdElapsed / (float) HOLD_MS);
         int lifeBarWidth = (int) (boxWidth * lifeRatio);
         gfx.fill(boxX, boxY + boxHeight - LIFE_BAR_HEIGHT, boxX + lifeBarWidth, boxY + boxHeight, accentColor);
@@ -293,7 +292,7 @@ public final class NotificationManager {
         for (FormattedCharSequence line : lines) {
             maxTextWidth = Math.max(maxTextWidth, font.width(line));
         }
-        boxWidth = Mth.clamp(maxTextWidth + PADDING_X * 2, MIN_WIDTH, MAX_WIDTH);
+        boxWidth = Math.clamp(maxTextWidth + PADDING_X * 2, MIN_WIDTH, MAX_WIDTH);
         boxHeight = LINE_HEIGHT * Math.max(1, lines.size()) + PADDING_Y * 2 + LIFE_BAR_HEIGHT;
     }
 }

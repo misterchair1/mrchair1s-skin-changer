@@ -221,7 +221,11 @@ public class RenameSkinScreen extends Screen {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public void extractRenderState(@NonNull GuiGraphicsExtractor gfx) {
+    *///?} else {
     public void extractRenderState(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
+    //?}
         // Dimmed backdrop (matches FetchAssetScreen & LoadoutsScreen)
         gfx.fill(0, 0, this.width, this.height, COLOR_BACKDROP);
 
@@ -258,7 +262,11 @@ public class RenameSkinScreen extends Screen {
             gfx.text(this.font, lines.get(i), fieldX, statusStartY + i * 10, displayColor);
         }
 
+        //? if >=26.4 {
+        /*super.extractRenderState(gfx);
+        *///?} else {
         super.extractRenderState(gfx, mouseX, mouseY, partialTick);
+        //?}
     }
 
     @Override

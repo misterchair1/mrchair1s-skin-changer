@@ -33,13 +33,13 @@ All commands are client-side with tab-completion for local skin and cape files. 
 
 ## Installation
 
-1. Install **Fabric** (Fabric Loader + Fabric API) or **NeoForge** for Minecraft `26.2` or `26.3`.
+1. Install **Fabric** (Fabric Loader + Fabric API) or **NeoForge** for Minecraft `26.2`, `26.3`, or `26.4`.
 2. Download the matching `.jar` for your loader from [Modrinth](https://modrinth.com/mod/mrchair1s-skin-changer) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/mrchair1s-skin-changer).
 3. Drop it into your Minecraft `mods` folder.
 
 ## Building from Source
 
-This Stonecutter multi-loader workspace builds **Fabric** and **NeoForge** targets for Minecraft `26.2` and `26.3` from the shared codebase (requires Java 25).
+This Stonecutter multi-loader workspace builds **Fabric** and **NeoForge** targets for Minecraft `26.2`, `26.3`, and `26.4` from the shared codebase (requires Java 25).
 
 Snapshot build:
 

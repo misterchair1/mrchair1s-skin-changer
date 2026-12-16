@@ -17,10 +17,14 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
+*///?}
+//? if neoforge && >=26.4 {
+/*import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+*///?} elif neoforge {
+/*import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 *///?}
 
 import java.util.UUID;
@@ -41,10 +45,17 @@ public class MrChair1SSkinChangerClient
 		SkinChangerCommands.register();
 
 		// Register in-game HUD overlay for slide-in notifications
+		//? if >=26.4 {
+		/*HudElementRegistry.addLast(
+				MrChair1SSkinChanger.id("notification_hud"),
+				NotificationManager::renderHud
+		);
+		*///?} else {
 		HudElementRegistry.addLast(
 				MrChair1SSkinChanger.id("notification_hud"),
 				(gfx, _) -> NotificationManager.renderHud(gfx)
 		);
+		//?}
 
 		// Initialize Skin, Cape & Loadout Managers
 		initClientManagers();
@@ -88,19 +99,28 @@ public class MrChair1SSkinChangerClient
 		event.enqueueWork(MrChair1SSkinChangerClient::initClientManagers);
 	}
 
-	private void registerGuiLayers(RegisterGuiLayersEvent event) {
-		event.registerAboveAll(
-				MrChair1SSkinChanger.id("notification_hud"),
-				(gfx, _) -> NotificationManager.renderHud(gfx)
-		);
-	}
-
 	private void registerClientPayloadHandlers(RegisterClientPayloadHandlersEvent event) {
 		event.register(SkinSyncPayload.TYPE, (payload, context) ->
 				handleClientSkinSync(Minecraft.getInstance(), payload)
 		);
 		event.register(CapeSyncPayload.TYPE, (payload, context) ->
 				handleClientCapeSync(Minecraft.getInstance(), payload)
+		);
+	}
+	*///?}
+
+	//? if neoforge && >=26.4 {
+	/*private void registerGuiLayers(RegisterHudLayersEvent event) {
+		event.registerAboveAll(
+				MrChair1SSkinChanger.id("notification_hud"),
+				NotificationManager::renderHud
+		);
+	}
+	*///?} elif neoforge {
+	/*private void registerGuiLayers(RegisterGuiLayersEvent event) {
+		event.registerAboveAll(
+				MrChair1SSkinChanger.id("notification_hud"),
+				(gfx, _) -> NotificationManager.renderHud(gfx)
 		);
 	}
 	*///?}

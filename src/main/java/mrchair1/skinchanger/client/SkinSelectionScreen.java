@@ -17,8 +17,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//? if >=26.4 {
+/*import net.minecraft.client.gui.GuiPipeline;
+*///?} else {
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+//?}
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
@@ -216,7 +219,7 @@ public class SkinSelectionScreen extends Screen{
 
         updateModeTooltips();
         if (playSound) {
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 1.0F);
         }
     }
 
@@ -454,7 +457,7 @@ public class SkinSelectionScreen extends Screen{
         );
         this.previewSkinWidget.setPosition(previewCenterX - 100, previewCenterY - 185);
         this.addRenderableWidget(this.previewSkinWidget);
-        this.previewSkinWidget.visible = false;
+        this.previewSkinWidget.setPreviewVisible(false);
         this.previewSkinWidget.active = !SkinManager.followMouseMode;
         setPreviewRotation(SkinManager.savedGrabRotationX, SkinManager.savedGrabRotationY);
 
@@ -1241,7 +1244,13 @@ public class SkinSelectionScreen extends Screen{
     }
 
     @Override
+    //? if >=26.4 {
+    /*public void extractRenderState(@NonNull GuiGraphicsExtractor gfx) {
+        int mouseX = gfx.mouseX();
+        int mouseY = gfx.mouseY();
+    *///?} else {
     public void extractRenderState(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
+    //?}
         boolean hasBadSkinPreview = tempSelectedSkin != null && tempSelectedSkin.error() != null;
         boolean hasBadCapePreview = tempSelectedCape != null && !tempSelectedCape.isValid();
         boolean hasBadActivePreview = isCapeMode() ? hasBadCapePreview : hasBadSkinPreview;
@@ -1272,7 +1281,7 @@ public class SkinSelectionScreen extends Screen{
         }
 
         if (this.previewSkinWidget != null) {
-            this.previewSkinWidget.visible = !hasBadActivePreview;
+            this.previewSkinWidget.setPreviewVisible(!hasBadActivePreview);
             if (!hasBadActivePreview && SkinManager.followMouseMode && !anyDropdownOpen) {
                 float lookX = previewSkinWidget.getX() + previewSkinWidget.getWidth() / 2f - mouseX;
                 float lookY = previewSkinWidget.getY() + previewSkinWidget.getHeight() / 2f - mouseY;
@@ -1280,7 +1289,7 @@ public class SkinSelectionScreen extends Screen{
                 float targetPitch = (float) Math.atan(lookY / 40.0F) * (180F / (float) Math.PI);
                 targetPitch -= 50;
                 float limit = getRotationXLimit();
-                targetPitch = Mth.clamp(targetPitch, -limit + 20, limit);
+                targetPitch = Math.clamp(targetPitch, -limit + 20, limit);
 
                 float desiredYaw = isCapeMode() ? (180F - targetYaw) : -targetYaw;
                 currentPitch = Mth.lerp(0.1f, currentPitch, targetPitch);
@@ -1293,9 +1302,19 @@ public class SkinSelectionScreen extends Screen{
         // Mask mouse coordinates passed to underlying widgets while a dropdown is open (except over its own
         // anchor button) or while hovering a side tab, preventing bleed-through highlights and tooltips.
         boolean maskUnderlyingPointer = pointerOverSideTab || (anyDropdownOpen && !pointerOverActiveAnchor);
+        //? if >=26.4 {
+        /*if (maskUnderlyingPointer) {
+            gfx.extractWithoutMouse(() -> super.extractRenderState(gfx));
+        } else {
+            super.extractRenderState(gfx);
+        }
+        var guiTextured = GuiPipeline.TEXTURED;
+        *///?} else {
         int bgMouseX = maskUnderlyingPointer ? -1 : mouseX;
         int bgMouseY = maskUnderlyingPointer ? -1 : mouseY;
         super.extractRenderState(gfx, bgMouseX, bgMouseY, partialTick);
+        var guiTextured = RenderPipelines.GUI_TEXTURED;
+        //?}
 
         gfx.centeredText(this.font, this.title, this.width / 2, 10, 0xFFFFFFFF);
         gfx.text(this.font, isCapeMode() ? "Search Capes:" : "Search Skins:", 12, 20, 0xFFFFFFFF);
@@ -1307,7 +1326,7 @@ public class SkinSelectionScreen extends Screen{
 
         if (this.previewSkinWidget != null) {
             if (hasBadActivePreview) {
-                gfx.blit(RenderPipelines.GUI_TEXTURED, ICON_BAD_FILE,
+                gfx.blit(guiTextured, ICON_BAD_FILE,
                         previewCenterX - 16, previewCenterY - 50, 0, 0, 32, 32, 32, 32);
             }
 
@@ -1360,32 +1379,32 @@ public class SkinSelectionScreen extends Screen{
         this.filterDropdown.renderAnchorIcon(gfx, this.filterButton);
 
         if (this.settingsButton != null) {
-            gfx.blit(RenderPipelines.GUI_TEXTURED, ICON_SETTINGS,
+            gfx.blit(guiTextured, ICON_SETTINGS,
                     this.settingsButton.getX() + 2, this.settingsButton.getY() + 2,
                     0, 0, 16, 16, 16, 16);
         }
 
         if (this.modeButton != null) {
             Identifier modeIcon = SkinManager.followMouseMode ? ICON_MODE_FOLLOW : ICON_MODE_DRAG;
-            gfx.blit(RenderPipelines.GUI_TEXTURED, modeIcon,
+            gfx.blit(guiTextured, modeIcon,
                     modeButton.getX() + 2, modeButton.getY() + 2,
                     0, 0, 16, 16, 16, 16);
         }
 
         if (this.folderButton != null) {
-            gfx.blit(RenderPipelines.GUI_TEXTURED, ICON_FOLDER,
+            gfx.blit(guiTextured, ICON_FOLDER,
                     this.folderButton.getX() + 2, this.folderButton.getY() + 2,
                     0, 0, 16, 16, 16, 16);
         }
 
         if (this.downloadButton != null) {
             drawFetchButtonIcon(gfx, this.downloadButton.getX() + 2, this.downloadButton.getY() + 2,
-                    this.downloadButton.isHoveredOrFocused());
+                    this.downloadButton.isHovered() || this.downloadButton.isFocused());
         }
 
         if (this.loadoutsButton != null) {
             drawLoadoutsButtonIcon(gfx, this.loadoutsButton.getX() + 2, this.loadoutsButton.getY() + 2,
-                    this.loadoutsButton.isHoveredOrFocused());
+                    this.loadoutsButton.isHovered() || this.loadoutsButton.isFocused());
         }
 
         // Dropdowns — drawn last so they sit cleanly on top of the list, preview labels, side tabs, and other widgets
@@ -1586,7 +1605,11 @@ public class SkinSelectionScreen extends Screen{
         }
 
         @Override
+        //? if >=26.4 {
+        /*protected void extractContents(@NonNull GuiGraphicsExtractor gfx) {
+        *///?} else {
         protected void extractContents(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
+        //?}
             boolean enabled = SkinManager.realSkinVision;
             boolean hovered = this.isHovered();
             if (enabled) {

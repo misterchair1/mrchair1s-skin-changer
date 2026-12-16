@@ -8,7 +8,6 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
@@ -222,7 +221,13 @@ public class FetchAssetScreen extends Screen {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public void extractRenderState(@NonNull GuiGraphicsExtractor gfx) {
+        int mouseX = gfx.mouseX();
+        int mouseY = gfx.mouseY();
+    *///?} else {
     public void extractRenderState(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
+    //?}
         // Dimmed backdrop (matches RenameSkinScreen)
         gfx.fill(0, 0, this.width, this.height, COLOR_BACKDROP);
 
@@ -264,7 +269,11 @@ public class FetchAssetScreen extends Screen {
             gfx.text(this.font, lines.get(i), fieldX, statusStartY + i * 10, displayColor);
         }
 
+        //? if >=26.4 {
+        /*super.extractRenderState(gfx);
+        *///?} else {
         super.extractRenderState(gfx, mouseX, mouseY, partialTick);
+        //?}
     }
 
     private void renderTypeSegment(
@@ -327,7 +336,7 @@ public class FetchAssetScreen extends Screen {
             if (this.statusColor == COLOR_ERROR) {
                 this.statusMessage = null;
             }
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 1.0F);
         }
     }
 

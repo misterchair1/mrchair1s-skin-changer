@@ -12,8 +12,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//? if >=26.4 {
+/*import net.minecraft.client.gui.GuiPipeline;
+*///?} else {
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+//?}
 import net.minecraft.core.ClientAsset;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -261,7 +264,7 @@ public class LoadoutsScreen extends Screen {
         boolean populated = slot.populated();
 
         if (this.previewWidgets[slotIndex] != null) {
-            this.previewWidgets[slotIndex].visible = populated;
+            this.previewWidgets[slotIndex].setPreviewVisible(populated);
             this.previewWidgets[slotIndex].active = populated;
         }
         if (this.applyButtons[slotIndex] != null) {
@@ -366,7 +369,7 @@ public class LoadoutsScreen extends Screen {
         );
         refreshSlotCache(slotIndex);
         syncSlotWidgets(slotIndex);
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.1F));
+        SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 1.1F);
         showNotification((wasOverwrite ? "Overwrote " : "Saved ") + saved.name(), COLOR_SUCCESS);
     }
 
@@ -381,7 +384,7 @@ public class LoadoutsScreen extends Screen {
         }
         refreshSlotCache(slotIndex);
         syncSlotWidgets(slotIndex);
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 0.85F));
+        SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 0.85F);
         showNotification("Cleared " + previousName, COLOR_WARN);
     }
 
@@ -424,7 +427,13 @@ public class LoadoutsScreen extends Screen {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public void extractRenderState(@NonNull GuiGraphicsExtractor gfx) {
+        int mouseX = gfx.mouseX();
+        int mouseY = gfx.mouseY();
+    *///?} else {
     public void extractRenderState(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
+    //?}
         // Dimmed backdrop (no parent re-render, matches FetchAssetScreen / RenameSkinScreen)
         gfx.fill(0, 0, this.width, this.height, COLOR_BACKDROP);
 
@@ -448,7 +457,11 @@ public class LoadoutsScreen extends Screen {
         }
 
         // Render widgets (3D previews, buttons, and any active inline rename EditBox) on top of card backgrounds
+        //? if >=26.4 {
+        /*super.extractRenderState(gfx);
+        *///?} else {
         super.extractRenderState(gfx, mouseX, mouseY, partialTick);
+        //?}
 
         // Draw subtle overlays (model override badge, empty/missing indicators) over preview boxes after widgets
         for (int i = 0; i < LoadoutManager.SLOT_COUNT; i++) {
@@ -500,8 +513,13 @@ public class LoadoutsScreen extends Screen {
             gfx.text(this.font, titleStr, layout.x() + CARD_PAD_X, layout.headerY(), populated ? COLOR_TEXT : COLOR_LABEL);
 
             boolean hoverRename = layout.isOverRename(mouseX, mouseY);
+            //? if >=26.4 {
+            /*var guiTextured = GuiPipeline.TEXTURED;
+            *///?} else {
+            var guiTextured = RenderPipelines.GUI_TEXTURED;
+            //?}
             gfx.blit(
-                    RenderPipelines.GUI_TEXTURED,
+                    guiTextured,
                     ICON_RENAME,
                     layout.renameBtnX(),
                     layout.renameBtnY(),
@@ -660,7 +678,12 @@ public class LoadoutsScreen extends Screen {
         if (inspection.hasAnyMissing()) {
             int ix = layout.previewX() + 3;
             int iy = layout.previewY() + 3;
-            gfx.blit(RenderPipelines.GUI_TEXTURED, ICON_BAD_FILE, ix, iy, 0, 0, 12, 12, 12, 12);
+            //? if >=26.4 {
+            /*var guiTextured = GuiPipeline.TEXTURED;
+            *///?} else {
+            var guiTextured = RenderPipelines.GUI_TEXTURED;
+            //?}
+            gfx.blit(guiTextured, ICON_BAD_FILE, ix, iy, 0, 0, 12, 12, 12, 12);
             if (mouseX >= ix && mouseX < ix + 12 && mouseY >= iy && mouseY < iy + 12) {
                 String tip = (inspection.skinMissing() && inspection.capeMissing())
                         ? "Skin & cape files missing"
@@ -723,7 +746,7 @@ public class LoadoutsScreen extends Screen {
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             for (int i = 0; i < LoadoutManager.SLOT_COUNT; i++) {
                 if (this.cardLayouts[i] != null && this.cardLayouts[i].isOverRename(event.x(), event.y())) {
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 1.0F);
                     beginInlineRename(i);
                     return true;
                 }
@@ -860,7 +883,11 @@ public class LoadoutsScreen extends Screen {
         }
 
         @Override
+        //? if >=26.4 {
+        /*public void extractRenderState(@NonNull GuiGraphicsExtractor gfx) {
+        *///?} else {
         public void extractRenderState(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
+        //?}
             gfx.fill(0, 0, this.width, this.height, COLOR_BACKDROP);
 
             gfx.fill(this.dialogX + 3, this.dialogY + 3, this.dialogX + this.dialogW + 3, this.dialogY + DIALOG_HEIGHT + 3, 0x66000000);
@@ -896,7 +923,11 @@ public class LoadoutsScreen extends Screen {
                     COLOR_MUTED
             );
 
+            //? if >=26.4 {
+            /*super.extractRenderState(gfx);
+            *///?} else {
             super.extractRenderState(gfx, mouseX, mouseY, partialTick);
+            //?}
         }
 
         @Override

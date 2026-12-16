@@ -5,7 +5,12 @@ import mrchair1.skinchanger.MrChair1SSkinChanger;
 import mrchair1.skinchanger.network.CapeSyncPayload;
 import mrchair1.skinchanger.platform.ClientPlatformHelper;
 import net.minecraft.client.Minecraft;
+//? if >=26.4 {
+/*import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
+*///?} else {
 import net.minecraft.client.renderer.texture.DynamicTexture;
+//?}
 import net.minecraft.resources.Identifier;
 
 import java.io.ByteArrayInputStream;
@@ -42,6 +47,9 @@ public class CapeManager {
 
     // Local cape texture cache (filename -> registered Identifier)
     private static final Map<String, Identifier> LOADED_CAPES = new ConcurrentHashMap<>();
+    //? if >=26.4 {
+    /*private static final Map<Identifier, TextureResources> OWNED_TEXTURES = new ConcurrentHashMap<>();
+    *///?}
 
     // Active cape texture lookup for rendering (UUID -> Identifier, includes local player & remote players)
     private static final Map<UUID, Identifier> REMOTE_CAPES = new ConcurrentHashMap<>();
@@ -837,8 +845,19 @@ public class CapeManager {
     }
 
     private static Identifier registerTexture(NativeImage image, Identifier path) {
+        //? if >=26.4 {
+        /*try (image) {
+            TextureResources resources = TextureResources.from2dImage(() -> "custom_cape", image);
+            Minecraft.getInstance().getTextureManager().registerProvider(path, new ExternalTextureProvider(resources));
+            TextureResources old = OWNED_TEXTURES.put(path, resources);
+            if (old != null) {
+                old.close();
+            }
+        }
+        *///?} else {
         DynamicTexture texture = new DynamicTexture(() -> "custom_cape", image);
         Minecraft.getInstance().getTextureManager().register(path, texture);
+        //?}
         return path;
     }
 
@@ -876,6 +895,12 @@ public class CapeManager {
             if (mc.getTextureManager() != null) {
                 mc.getTextureManager().release(location);
             }
+            //? if >=26.4 {
+            /*TextureResources old = OWNED_TEXTURES.remove(location);
+            if (old != null) {
+                old.close();
+            }
+            *///?}
         };
         if (mc.isSameThread()) {
             releaseTask.run();

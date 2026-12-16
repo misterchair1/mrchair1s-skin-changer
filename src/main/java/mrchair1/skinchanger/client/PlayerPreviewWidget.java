@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import org.joml.Quaternionf;
@@ -77,8 +76,20 @@ public class PlayerPreviewWidget extends AbstractWidget {
         this.clipToBounds = clipToBounds;
     }
 
+    public void setPreviewVisible(boolean visible) {
+        //? if >=26.4 {
+        /*this.setVisible(visible);
+        *///?} else {
+        this.visible = visible;
+        //?}
+    }
+
     @Override
+    //? if >=26.4 {
+    /*protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
+    *///?} else {
     protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    //?}
         float scale = FIT_SCALE * this.getHeight() / MODEL_HEIGHT;
         float pivotY = -1.0625F;
         PlayerSkin resolvedSkin = this.skin.get();
@@ -107,7 +118,7 @@ public class PlayerPreviewWidget extends AbstractWidget {
 
     @Override
     protected void onDrag(@NonNull MouseButtonEvent event, double dx, double dy) {
-        this.rotationX = Mth.clamp(this.rotationX - (float) dy * ROTATION_SENSITIVITY, -ROTATION_X_LIMIT, ROTATION_X_LIMIT);
+        this.rotationX = Math.clamp(this.rotationX - (float) dy * ROTATION_SENSITIVITY, -ROTATION_X_LIMIT, ROTATION_X_LIMIT);
         this.rotationY += (float) dx * ROTATION_SENSITIVITY;
     }
 

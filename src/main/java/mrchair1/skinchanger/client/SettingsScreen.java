@@ -1,17 +1,14 @@
 package mrchair1.skinchanger.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -147,7 +144,7 @@ public class SettingsScreen extends Screen {
         if (this.totalContentHeight > viewportHeight) {
             this.maxScroll = this.totalContentHeight - viewportHeight;
             this.contentStartY = this.viewportTop;
-            this.scrollOffset = Mth.clamp(this.scrollOffset, 0.0, this.maxScroll);
+            this.scrollOffset = Math.clamp(this.scrollOffset, 0.0, this.maxScroll);
         } else {
             this.maxScroll = 0.0;
             this.scrollOffset = 0.0;
@@ -237,7 +234,7 @@ public class SettingsScreen extends Screen {
         if (this.totalContentHeight <= 0) {
             return viewportHeight;
         }
-        return Mth.clamp((int) Math.round((viewportHeight * (double) viewportHeight) / this.totalContentHeight), 20, viewportHeight);
+        return Math.clamp((int) Math.round((viewportHeight * (double) viewportHeight) / this.totalContentHeight), 20, viewportHeight);
     }
 
     private int getScrollThumbY() {
@@ -277,16 +274,23 @@ public class SettingsScreen extends Screen {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public void extractRenderState(@NonNull GuiGraphicsExtractor gfx) {
+        int mouseX = gfx.mouseX();
+        int mouseY = gfx.mouseY();
+        super.extractRenderState(gfx);
+    *///?} else {
     public void extractRenderState(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(gfx, mouseX, mouseY, partialTick);
+    //?}
 
         // Centered title
         gfx.centeredText(this.font, this.title, this.width / 2, TOP_MARGIN, 0xFFFFFFFF);
 
         // Rows — clipped cleanly to viewport between title and Done button
         hoveredRow = this.draggingScrollbar ? -1 : findRowAt(mouseX, mouseY);
-        int clipTop = Mth.clamp(this.viewportTop, 0, gfx.guiHeight());
-        int clipBottom = Mth.clamp(this.viewportBottom, clipTop, gfx.guiHeight());
+        int clipTop = Math.clamp(this.viewportTop, 0, gfx.guiHeight());
+        int clipBottom = Math.clamp(this.viewportBottom, clipTop, gfx.guiHeight());
 
         gfx.enableScissor(0, clipTop, gfx.guiWidth(), clipBottom);
         for (int i = 0; i < rows.size(); i++) {
@@ -355,7 +359,7 @@ public class SettingsScreen extends Screen {
             int clickedIndex = findRowAt(event.x(), event.y());
             if (clickedIndex >= 0) {
                 rows.get(clickedIndex).onClick().run();
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 1.0F);
                 return true;
             }
         }
@@ -389,14 +393,14 @@ public class SettingsScreen extends Screen {
         int thumbH = getScrollThumbHeight();
         int trackSpan = Math.max(1, viewportHeight - thumbH);
         double desiredThumbTop = mouseY - this.scrollbarDragGrabOffset;
-        double ratio = Mth.clamp((desiredThumbTop - this.viewportTop) / trackSpan, 0.0, 1.0);
+        double ratio = Math.clamp((desiredThumbTop - this.viewportTop) / trackSpan, 0.0, 1.0);
         this.scrollOffset = ratio * this.maxScroll;
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (isScrollable()) {
-            this.scrollOffset = Mth.clamp(this.scrollOffset - scrollY * SCROLL_STEP_PX, 0.0, this.maxScroll);
+            this.scrollOffset = Math.clamp(this.scrollOffset - scrollY * SCROLL_STEP_PX, 0.0, this.maxScroll);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -407,19 +411,19 @@ public class SettingsScreen extends Screen {
         if (isScrollable()) {
             int key = event.key();
             if (key == InputConstants.KEY_DOWN) {
-                this.scrollOffset = Mth.clamp(this.scrollOffset + SCROLL_STEP_PX, 0.0, this.maxScroll);
+                this.scrollOffset = Math.clamp(this.scrollOffset + SCROLL_STEP_PX, 0.0, this.maxScroll);
                 return true;
             }
             if (key == InputConstants.KEY_UP) {
-                this.scrollOffset = Mth.clamp(this.scrollOffset - SCROLL_STEP_PX, 0.0, this.maxScroll);
+                this.scrollOffset = Math.clamp(this.scrollOffset - SCROLL_STEP_PX, 0.0, this.maxScroll);
                 return true;
             }
             if (key == InputConstants.KEY_PAGEDOWN) {
-                this.scrollOffset = Mth.clamp(this.scrollOffset + (this.viewportBottom - this.viewportTop), 0.0, this.maxScroll);
+                this.scrollOffset = Math.clamp(this.scrollOffset + (this.viewportBottom - this.viewportTop), 0.0, this.maxScroll);
                 return true;
             }
             if (key == InputConstants.KEY_PAGEUP) {
-                this.scrollOffset = Mth.clamp(this.scrollOffset - (this.viewportBottom - this.viewportTop), 0.0, this.maxScroll);
+                this.scrollOffset = Math.clamp(this.scrollOffset - (this.viewportBottom - this.viewportTop), 0.0, this.maxScroll);
                 return true;
             }
         }
@@ -468,9 +472,13 @@ public class SettingsScreen extends Screen {
         }
 
         @Override
+        //? if >=26.4 {
+        /*protected void extractContents(@NonNull GuiGraphicsExtractor gfx) {
+        *///?} else {
         protected void extractContents(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
+        //?}
             this.extractDefaultSprite(gfx);
-            drawInfoButtonIcon(gfx, this.getX() + 2, this.getY() + 2, this.isHoveredOrFocused());
+            drawInfoButtonIcon(gfx, this.getX() + 2, this.getY() + 2, this.isHovered() || this.isFocused());
         }
     }
 }

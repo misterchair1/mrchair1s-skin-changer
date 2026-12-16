@@ -5,9 +5,16 @@ import mrchair1.skinchanger.MrChair1SSkinChanger;
 import mrchair1.skinchanger.network.SkinSyncPayload;
 import mrchair1.skinchanger.platform.ClientPlatformHelper;
 import net.minecraft.client.Minecraft;
+//? if >=26.4 {
+/*import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
+*///?} else {
 import net.minecraft.client.renderer.texture.DynamicTexture;
+//?}
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.PlayerModelType;
 
@@ -28,6 +35,9 @@ public class SkinManager {
 
     // Store all already loaded skins
     private static final Map<PlayerSkinInfo, Identifier> LOADED_SKINS = new HashMap<>();
+    //? if >=26.4 {
+    /*private static final Map<Identifier, TextureResources> OWNED_TEXTURES = new ConcurrentHashMap<>();
+    *///?}
 
     // Store the last search query here so it survives closing the screen
     public static String lastSearchQuery = "";
@@ -713,12 +723,25 @@ public class SkinManager {
         }
     }
 
+    public static void playUiSound(Holder<SoundEvent> sound, float pitch) {
+        //? if >=26.4 {
+        /*Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, 0.25F));
+        *///?} else {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch));
+        //?}
+    }
+
     public static void playClickSound() {
         switch (clickSoundState) {
-            case 0 -> Minecraft.getInstance().getSoundManager().play(
-                    SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F));
-            case 1 -> Minecraft.getInstance().getSoundManager().play(
-                    SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            case 0 -> {
+                //? if >=26.4 {
+                /*playUiSound(Holder.direct(SoundEvents.EXPERIENCE_ORB_PICKUP), 1.0F);
+                *///?} else {
+                Minecraft.getInstance().getSoundManager().play(
+                        SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F));
+                //?}
+            }
+            case 1 -> playUiSound(SoundEvents.UI_BUTTON_CLICK, 1.0F);
             // case 2: muted, no sound
         }
     }
@@ -805,6 +828,12 @@ public class SkinManager {
             if (mc.getTextureManager() != null) {
                 mc.getTextureManager().release(location);
             }
+            //? if >=26.4 {
+            /*TextureResources old = OWNED_TEXTURES.remove(location);
+            if (old != null) {
+                old.close();
+            }
+            *///?}
         };
         if (mc.isSameThread()) {
             releaseTask.run();
@@ -847,8 +876,19 @@ public class SkinManager {
 
     // Helper to register NativeImage
     private static Identifier registerTexture(NativeImage image, Identifier path) {
+        //? if >=26.4 {
+        /*try (image) {
+            TextureResources resources = TextureResources.from2dImage(() -> "custom_skin", image);
+            Minecraft.getInstance().getTextureManager().registerProvider(path, new ExternalTextureProvider(resources));
+            TextureResources old = OWNED_TEXTURES.put(path, resources);
+            if (old != null) {
+                old.close();
+            }
+        }
+        *///?} else {
         DynamicTexture texture = new DynamicTexture(() -> "custom_skin", image);
         Minecraft.getInstance().getTextureManager().register(path, texture);
+        //?}
         return path;
     }
 

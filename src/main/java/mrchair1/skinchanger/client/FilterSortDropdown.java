@@ -1,11 +1,9 @@
 package mrchair1.skinchanger.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 
 /**
@@ -334,6 +332,6 @@ public class FilterSortDropdown {
     }
 
     private static void playUiClick() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 1.0F);
     }
 }

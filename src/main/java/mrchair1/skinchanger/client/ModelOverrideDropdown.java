@@ -1,12 +1,10 @@
 package mrchair1.skinchanger.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.PlayerModelType;
@@ -248,7 +246,7 @@ public class ModelOverrideDropdown {
     }
 
     private static void playUiClick() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 1.0F);
     }
 
     private final class TriggerButton extends Button {
@@ -268,7 +266,11 @@ public class ModelOverrideDropdown {
         }
 
         @Override
+        //? if >=26.4 {
+        /*protected void extractContents(@NonNull GuiGraphicsExtractor gfx) {
+        *///?} else {
         protected void extractContents(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
+        //?}
             int x = this.getX();
             int y = this.getY();
             int w = this.getWidth();

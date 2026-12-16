@@ -6,6 +6,9 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+//? if >=26.4 {
+/*import com.mojang.brigadier.context.CommandContext;
+*///?}
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -15,6 +18,11 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+//? if >=26.4 {
+/*import net.minecraft.commands.SuggestionBox;
+import net.minecraft.commands.suggestions.SerializableCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
+*///?}
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.PlayerModelType;
 
@@ -40,6 +48,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -59,7 +68,11 @@ public final class SkinChangerCommands {
 
     // Collision tracking for /msc (client-mod phase check + server command tree check)
     private static boolean mscRegisteredOnClient = false;
+    //? if >=26.4 {
+    /*private static SuggestionBox lastInspectedServerSuggestions = null;
+    *///?} else {
     private static CommandDispatcher<?> lastInspectedServerDispatcher = null;
+    //?}
     private static boolean serverHasMscCommand = false;
 
     // Deferred screen-opening state (waits until ChatScreen closes after command execution)
@@ -132,7 +145,11 @@ public final class SkinChangerCommands {
     }
 
     private static void resetServerCollisionCache() {
+        //? if >=26.4 {
+        /*lastInspectedServerSuggestions = null;
+        *///?} else {
         lastInspectedServerDispatcher = null;
+        //?}
         serverHasMscCommand = false;
     }
 
@@ -154,12 +171,22 @@ public final class SkinChangerCommands {
         if (client == null || client.getConnection() == null) {
             return true;
         }
+        //? if >=26.4 {
+        /*SuggestionBox serverSuggestions = client.getConnection().commandSuggestions();
+        if (serverSuggestions != lastInspectedServerSuggestions) {
+            lastInspectedServerSuggestions = serverSuggestions;
+            serverHasMscCommand = serverSuggestions != null
+                    && !serverSuggestions.parse(ALIAS_COMMAND, client.getConnection().getSuggestionsProvider())
+                            .parseResults().getContext().getNodes().isEmpty();
+        }
+        *///?} else {
         CommandDispatcher<?> serverDispatcher = client.getConnection().getCommands();
         if (serverDispatcher != lastInspectedServerDispatcher) {
             lastInspectedServerDispatcher = serverDispatcher;
             serverHasMscCommand = serverDispatcher != null
                     && serverDispatcher.getRoot().getChild(ALIAS_COMMAND) != null;
         }
+        //?}
         return !serverHasMscCommand;
     }
 
@@ -170,6 +197,22 @@ public final class SkinChangerCommands {
         }).build(rootName);
     }
     //?} elif neoforge {
+    /*private static LiteralArgumentBuilder<CommandSourceStack> buildNeoForgeRootCommand(String rootName) {
+        return new CommandTree<CommandSourceStack>(ctx -> {
+            CommandSourceStack source = ctx.getSource();
+            return executeHelp(msg -> source.sendSuccess(() -> msg, false), mscRegisteredOnClient);
+        }).build(rootName);
+    }
+    *///?}
+
+    //? if neoforge && >=26.4 {
+    /*private static boolean hasServerMscCommand(Minecraft client) {
+        // On NeoForge 26.4, ClientCommandHandler.mergeServerCommands fires RegisterClientCommandsEvent
+        // before assigning the new server SuggestionBox to ClientPacketListener, so only client-mod
+        // collision checks are available at registration time.
+        return false;
+    }
+    *///?} elif neoforge {
     /*private static boolean hasServerMscCommand(Minecraft client) {
         if (client == null || client.getConnection() == null) {
             return false;
@@ -179,21 +222,53 @@ public final class SkinChangerCommands {
         return serverDispatcher != null
                 && serverDispatcher.getRoot().getChild(ALIAS_COMMAND) != null;
     }
+    *///?}
 
-    private static LiteralArgumentBuilder<CommandSourceStack> buildNeoForgeRootCommand(String rootName) {
-        return new CommandTree<CommandSourceStack>(ctx -> {
-            CommandSourceStack source = ctx.getSource();
-            return executeHelp(msg -> source.sendSuccess(() -> msg, false), mscRegisteredOnClient);
-        }).build(rootName);
+    private static <S> SuggestionProvider<S> createSuggestionProvider(
+            Function<SuggestionsBuilder, CompletableFuture<Suggestions>> generator
+    ) {
+        //? if >=26.4 {
+        /*return new ClientCustomSuggestion(generator).toBrigadier();
+        *///?} else {
+        return (_, builder) -> generator.apply(builder);
+        //?}
+    }
+
+    //? if >=26.4 {
+    /*// Client-side SerializableCustomSuggestion wrapper required by Minecraft 26.4 / NeoForge's
+    // ClientCommandHandler.mergeServerCommands. Returning a distinct non-AskServer Type ensures
+    // NeoForge merges the wrapper directly into the client SuggestionBox (SuggestionContext source)
+    // instead of invoking it through ClientCommandSourceStack.
+    private static final class ClientCustomSuggestion implements SerializableCustomSuggestion {
+        private final Function<SuggestionsBuilder, CompletableFuture<Suggestions>> generator;
+        private final SerializableCustomSuggestion.Type<ClientCustomSuggestion> type;
+
+        private ClientCustomSuggestion(Function<SuggestionsBuilder, CompletableFuture<Suggestions>> generator) {
+            this.generator = generator;
+            this.type = SerializableCustomSuggestion.singletonType(this);
+        }
+
+        @Override
+        public SerializableCustomSuggestion.Type<ClientCustomSuggestion> type() {
+            return this.type;
+        }
+
+        @Override
+        public CompletableFuture<Suggestions> generate(
+                CommandContext<? extends SuggestionContext> context,
+                SuggestionsBuilder builder
+        ) {
+            return this.generator.apply(builder);
+        }
     }
     *///?}
 
     private static final class CommandTree<S> {
         private final Command<S> helpCommand;
         private final SuggestionProvider<S> skinSuggestions =
-                (_, builder) -> suggestNames(builder, getValidSkinSuggestionNames(), true);
+                createSuggestionProvider(builder -> suggestNames(builder, getValidSkinSuggestionNames(), true));
         private final SuggestionProvider<S> capeSuggestions =
-                (_, builder) -> suggestNames(builder, getValidCapeSuggestionNames(), false);
+                createSuggestionProvider(builder -> suggestNames(builder, getValidCapeSuggestionNames(), false));
 
         private CommandTree(Command<S> helpCommand) {
             this.helpCommand = helpCommand;

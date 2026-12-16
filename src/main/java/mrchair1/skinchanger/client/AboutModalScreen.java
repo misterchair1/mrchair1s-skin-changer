@@ -331,7 +331,13 @@ public class AboutModalScreen extends Screen {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public void extractRenderState(@NonNull GuiGraphicsExtractor gfx) {
+        int mouseX = gfx.mouseX();
+        int mouseY = gfx.mouseY();
+    *///?} else {
     public void extractRenderState(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
+    //?}
         // Dimmed backdrop (matches FetchAssetScreen / RenameSkinScreen / LoadoutsScreen)
         gfx.fill(0, 0, this.width, this.height, COLOR_BACKDROP);
 
@@ -380,7 +386,11 @@ public class AboutModalScreen extends Screen {
             gfx.setTooltipForNextFrame(this.font, Component.literal("Click for another tip"), mouseX, mouseY);
         }
 
+        //? if >=26.4 {
+        /*super.extractRenderState(gfx);
+        *///?} else {
         super.extractRenderState(gfx, mouseX, mouseY, partialTick);
+        //?}
 
         NotificationManager.renderInScreen(gfx, mouseX, mouseY);
     }
@@ -448,7 +458,11 @@ public class AboutModalScreen extends Screen {
         }
 
         @Override
+        //? if >=26.4 {
+        /*protected void extractContents(@NonNull GuiGraphicsExtractor gfx) {
+        *///?} else {
         protected void extractContents(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
+        //?}
             int x = this.getX();
             int y = this.getY();
             int w = this.getWidth();
@@ -492,7 +506,11 @@ public class AboutModalScreen extends Screen {
         }
 
         @Override
+        //? if >=26.4 {
+        /*protected void extractContents(@NonNull GuiGraphicsExtractor gfx) {
+        *///?} else {
         protected void extractContents(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
+        //?}
             int x = this.getX();
             int y = this.getY();
             int w = this.getWidth();

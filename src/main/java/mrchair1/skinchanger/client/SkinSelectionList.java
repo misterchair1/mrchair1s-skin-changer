@@ -7,16 +7,19 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.input.MouseButtonEvent;
+//? if >=26.4 {
+/*import net.minecraft.client.gui.GuiPipeline;
+*///?} else {
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+//?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.PlayerModelType;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -116,6 +119,14 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
         this.hoverBlocked = hoverBlocked;
     }
 
+    @Override
+    protected @Nullable SkinEntry getHovered() {
+        if (this.hoverBlocked || this.dragging) {
+            return null;
+        }
+        return super.getHovered();
+    }
+
     public boolean isReorderingDrag() {
         return dragging;
     }
@@ -202,7 +213,7 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
                 this.addEntry(entry);
             }
         }
-        this.setScrollAmount(Mth.clamp(targetScroll, 0.0, this.maxScrollAmount()));
+        this.setScrollAmount(Math.clamp(targetScroll, 0.0, this.maxScrollAmount()));
     }
 
     public void selectByName(String fileName) {
@@ -302,7 +313,7 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
         }
 
         int insertIndex = targetSlot > fromIndex ? targetSlot - 1 : targetSlot;
-        insertIndex = Mth.clamp(insertIndex, 0, reordered.size() - 1);
+        insertIndex = Math.clamp(insertIndex, 0, reordered.size() - 1);
         if (insertIndex == fromIndex) {
             return;
         }
@@ -334,10 +345,10 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
             this.allEntries.add(entry);
             this.addEntry(entry);
         }
-        this.setScrollAmount(Mth.clamp(prevScroll, 0.0, this.maxScrollAmount()));
+        this.setScrollAmount(Math.clamp(prevScroll, 0.0, this.maxScrollAmount()));
         this.setSelected(prevSelected);
 
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.2F));
+        SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 1.2F);
     }
 
     @Override
@@ -351,7 +362,7 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
                 // Clicking directly on the track outside the thumb jumps cleanly to that position
                 if (event.y() < thumbTop || event.y() > thumbTop + thumbHeight) {
                     int trackSpan = Math.max(1, this.height - thumbHeight);
-                    double ratio = Mth.clamp((event.y() - this.getY() - thumbHeight / 2.0) / trackSpan, 0.0, 1.0);
+                    double ratio = Math.clamp((event.y() - this.getY() - thumbHeight / 2.0) / trackSpan, 0.0, 1.0);
                     this.setScrollAmount(ratio * this.maxScrollAmount());
                 }
                 this.updateScrolling(event);
@@ -401,12 +412,20 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
     }
 
     @Override
+    //? if >=26.4 {
+    /*public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor gfx) {
+    *///?} else {
     public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
+    //?}
         if (this.dragging && this.dragCandidate != null) {
             updateAutoScroll();
         }
 
+        //? if >=26.4 {
+        /*super.extractWidgetRenderState(gfx);
+        *///?} else {
         super.extractWidgetRenderState(gfx, mouseX, mouseY, partialTick);
+        //?}
 
         if (this.dragging && this.dragCandidate != null) {
             renderDragOverlay(gfx);
@@ -419,7 +438,7 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
             this.lastAutoScrollTimeMs = now;
             return;
         }
-        double dtSec = Mth.clamp((now - this.lastAutoScrollTimeMs) / 1000.0, 0.0, 0.05);
+        double dtSec = Math.clamp((now - this.lastAutoScrollTimeMs) / 1000.0, 0.0, 0.05);
         this.lastAutoScrollTimeMs = now;
         if (dtSec <= 0.0) {
             return;
@@ -431,11 +450,11 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
         double maxScroll = this.maxScrollAmount();
 
         if (this.dragMouseY < top + AUTO_SCROLL_EDGE_PX && scroll > 0.0) {
-            double intensity = Mth.clamp((top + AUTO_SCROLL_EDGE_PX - this.dragMouseY) / AUTO_SCROLL_EDGE_PX, 0.25, 1.5);
+            double intensity = Math.clamp((top + AUTO_SCROLL_EDGE_PX - this.dragMouseY) / AUTO_SCROLL_EDGE_PX, 0.25, 1.5);
             this.setScrollAmount(Math.max(0.0, scroll - intensity * AUTO_SCROLL_MAX_PX_PER_SEC * dtSec));
             this.dropTargetIndex = computeDropTargetIndex(this.dragMouseY);
         } else if (this.dragMouseY > bottom - AUTO_SCROLL_EDGE_PX && scroll < maxScroll) {
-            double intensity = Mth.clamp((this.dragMouseY - (bottom - AUTO_SCROLL_EDGE_PX)) / AUTO_SCROLL_EDGE_PX, 0.25, 1.5);
+            double intensity = Math.clamp((this.dragMouseY - (bottom - AUTO_SCROLL_EDGE_PX)) / AUTO_SCROLL_EDGE_PX, 0.25, 1.5);
             this.setScrollAmount(Math.min(maxScroll, scroll + intensity * AUTO_SCROLL_MAX_PX_PER_SEC * dtSec));
             this.dropTargetIndex = computeDropTargetIndex(this.dragMouseY);
         }
@@ -461,7 +480,7 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
             }
 
             if (rawLineY >= top - 4 && rawLineY <= bottom + 4) {
-                int lineY = Mth.clamp(rawLineY, top + 2, bottom - 2);
+                int lineY = Math.clamp(rawLineY, top + 2, bottom - 2);
                 int left = this.getRowLeft();
                 int right = left + this.getRowWidth();
 
@@ -483,8 +502,8 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
         int pillH = 16;
         int minPillX = this.getRowLeft();
         int maxPillX = Math.max(minPillX, this.getRowRight() - pillW);
-        int pillX = Mth.clamp((int) this.dragMouseX + 10, minPillX, maxPillX);
-        int pillY = Mth.clamp((int) this.dragMouseY - pillH / 2, top + 2, bottom - pillH - 2);
+        int pillX = Math.clamp((int) this.dragMouseX + 10, minPillX, maxPillX);
+        int pillY = Math.clamp((int) this.dragMouseY - pillH / 2, top + 2, bottom - pillH - 2);
 
         gfx.fill(pillX, pillY, pillX + pillW, pillY + pillH, 0xD81E1E26);
         gfx.fill(pillX, pillY, pillX + pillW, pillY + 1, 0xFF88C0FF);
@@ -522,10 +541,10 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
     protected void enableScissor(@NonNull GuiGraphicsExtractor graphics) {
         int clipLeft = this.scrollBarX() + this.scrollbarWidth() + 1;
         graphics.enableScissor(
-                Mth.clamp(clipLeft, 0, graphics.guiWidth()),
-                Mth.clamp(this.getY(), 0, graphics.guiHeight()),
-                Mth.clamp(this.getRight(), 0, graphics.guiWidth()),
-                Mth.clamp(this.getBottom(), 0, graphics.guiHeight())
+                Math.clamp(clipLeft, 0, graphics.guiWidth()),
+                Math.clamp(this.getY(), 0, graphics.guiHeight()),
+                Math.clamp(this.getRight(), 0, graphics.guiWidth()),
+                Math.clamp(this.getBottom(), 0, graphics.guiHeight())
         );
     }
 
@@ -572,7 +591,18 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
         }
 
         @Override
+        //? if >=26.4 {
+        /*public void extractContent(@NonNull GuiGraphicsExtractor gfx, boolean hovering) {
+            int mouseX = gfx.mouseX();
+            int mouseY = gfx.mouseY();
+        *///?} else {
         public void extractContent(@NonNull GuiGraphicsExtractor gfx, int mouseX, int mouseY, boolean hovering, float partialTick) {
+        //?}
+            //? if >=26.4 {
+            /*var guiTextured = GuiPipeline.TEXTURED;
+            *///?} else {
+            var guiTextured = RenderPipelines.GUI_TEXTURED;
+            //?}
             Font font = Minecraft.getInstance().font;
             boolean isApplied = isAppliedEntry();
             String err = error();
@@ -628,16 +658,16 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
                     gfx.fill(frameX, frameY, frameX + 1, frameY + 20, 0xFF3E3E48);
                     gfx.fill(frameX + 13, frameY, frameX + 14, frameY + 20, 0xFF3E3E48);
                     // Front face of a standard/normalized 64x32 cape sheet sits at UV (1, 1) with size 10x16
-                    gfx.blit(RenderPipelines.GUI_TEXTURED, tex, frameX + 1, frameY + 1, 1, 1, 12, 18, 10, 16, 64, 32);
+                    gfx.blit(guiTextured, tex, frameX + 1, frameY + 1, 1, 1, 12, 18, 10, 16, 64, 32);
                 } else {
-                    gfx.blit(RenderPipelines.GUI_TEXTURED, ICON_BAD_FILE, thumbX + 2, getY() + 6, 0, 0, 16, 16, 16, 16);
+                    gfx.blit(guiTextured, ICON_BAD_FILE, thumbX + 2, getY() + 6, 0, 0, 16, 16, 16, 16);
                 }
             } else {
                 Identifier tex = SkinManager.loadSkinFromFile(skinInfo);
                 if (tex != null) {
-                    gfx.blit(RenderPipelines.GUI_TEXTURED, tex, thumbX, getY() + 4, 8, 8, 20, 20, 8, 8, 64, 64);
+                    gfx.blit(guiTextured, tex, thumbX, getY() + 4, 8, 8, 20, 20, 8, 8, 64, 64);
                 } else {
-                    gfx.blit(RenderPipelines.GUI_TEXTURED, ICON_BAD_FILE, thumbX + 2, getY() + 6, 0, 0, 16, 16, 16, 16);
+                    gfx.blit(guiTextured, ICON_BAD_FILE, thumbX + 2, getY() + 6, 0, 0, 16, 16, 16, 16);
                 }
             }
 
@@ -698,7 +728,7 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
             }
 
             // 8. Draw Rename Button
-            gfx.blit(RenderPipelines.GUI_TEXTURED, ICON_RENAME,
+            gfx.blit(guiTextured, ICON_RENAME,
                     getX() + getWidth() - RENAME_BTN_OFFSET_X, getY() + 8,
                     0, 0, 10, 10, 10, 10,
                     hoveringRename ? 0xFF88C0FF : 0xFFFFFFFF);
@@ -802,7 +832,7 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
             // FIRST CLICK: Set confirmation state and return early
             if (!confirmingDelete) {
                 confirmingDelete = true;
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 1.0F);
                 return;
             }
 
@@ -830,7 +860,7 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
             }
 
             SkinSelectionList.this.refreshEntries(true);
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 0.5F));
+            SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 0.5F);
         }
 
         private void handleDeleteSkin() {
@@ -866,7 +896,7 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
             }
 
             SkinSelectionList.this.refreshEntries(true);
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 0.5F));
+            SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 0.5F);
         }
 
         private void clearPreviewIfMatching() {
@@ -925,7 +955,7 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
                     onCapeClicked.accept(this.capeInfo);
                 }
                 if (allowDoubleClickApply && checkAndRecordDoubleClick()) {
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 1.0F);
                     if (onCapeDoubleClicked != null) {
                         onCapeDoubleClicked.accept(this.capeInfo);
                     }
@@ -955,7 +985,7 @@ public class SkinSelectionList extends ObjectSelectionList<SkinSelectionList.Ski
             }
 
             if (allowDoubleClickApply && checkAndRecordDoubleClick()) {
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                SkinManager.playUiSound(SoundEvents.UI_BUTTON_CLICK, 1.0F);
                 if (onSkinDoubleClicked != null) {
                     onSkinDoubleClicked.accept(this.skinInfo);
                 }
